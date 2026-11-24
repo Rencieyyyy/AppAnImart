@@ -4,7 +4,7 @@
 // copies (it used to be a fake farm.app URL that led nowhere). Renders a
 // lightweight, self-contained HTML preview of the listing (title, photo,
 // price, location, details) with OpenGraph tags so the link unfurls nicely
-// in Messenger/social chats, plus a note to open the AniMart app.
+// in Messenger/social chats, plus a note to open the AgriMart app.
 //
 // GET /functions/v1/listing-page?id=<listing id>
 //
@@ -66,10 +66,10 @@ ${meta}
 </head>
 <body>
 <div class="card">
-  <div class="brand">🐓 AniMart</div>
+  <div class="brand">🐓 AgriMart</div>
   ${bodyHtml}
-  <div class="foot">AniMart — the livestock &amp; poultry marketplace.<br>
-  Browsing, offers and reservations happen in the AniMart app.</div>
+  <div class="foot">AgriMart — the livestock &amp; poultry marketplace.<br>
+  Browsing, offers and reservations happen in the AgriMart app.</div>
 </div>
 </body>
 </html>`;
@@ -82,12 +82,12 @@ Deno.serve(async (req) => {
   const id = new URL(req.url).searchParams.get("id")?.trim() ?? "";
   const unavailable = () =>
     page(
-      "Listing unavailable — AniMart",
+      "Listing unavailable — AgriMart",
       `<div class="pad">
          <h1>This listing is unavailable</h1>
          <p class="desc">It may have been sold, removed, or the link is
-         incorrect. Open the AniMart app to browse live listings.</p>
-         <div class="cta">Open the AniMart app</div>
+         incorrect. Open the AgriMart app to browse live listings.</p>
+         <div class="cta">Open the AgriMart app</div>
        </div>`,
     );
 
@@ -105,7 +105,7 @@ Deno.serve(async (req) => {
 
   if (!l || l.status === "disabled") return unavailable();
 
-  let sellerName = "AniMart Seller";
+  let sellerName = "AgriMart Seller";
   if (l.seller_id) {
     const { data: u } = await admin
       .from("users")
@@ -115,7 +115,7 @@ Deno.serve(async (req) => {
     if (u?.name?.trim()) sellerName = u.name.trim();
   }
 
-  const title = (l.title ?? "").trim() || "AniMart Listing";
+  const title = (l.title ?? "").trim() || "AgriMart Listing";
   const priceNum = Number(l.price);
   const price = Number.isFinite(priceNum)
     ? `₱${priceNum % 1 === 0 ? priceNum.toFixed(0) : priceNum.toFixed(2)}`
@@ -145,13 +145,13 @@ Deno.serve(async (req) => {
     .join("");
 
   const meta = `
-<meta property="og:title" content="${esc(`${title} — ${price} on AniMart`)}">
-<meta property="og:description" content="${esc(shortDesc || "View this listing on AniMart.")}">
+<meta property="og:title" content="${esc(`${title} — ${price} on AgriMart`)}">
+<meta property="og:description" content="${esc(shortDesc || "View this listing on AgriMart.")}">
 ${img.startsWith("http") ? `<meta property="og:image" content="${esc(img)}">` : ""}
 <meta property="og:type" content="product">`;
 
   return page(
-    `${title} — AniMart`,
+    `${title} — AgriMart`,
     `${
       img.startsWith("http")
         ? `<img class="photo" src="${esc(img)}" alt="${esc(title)}">`
@@ -163,7 +163,7 @@ ${img.startsWith("http") ? `<meta property="og:image" content="${esc(img)}">` : 
        ${price ? `<div class="price">${esc(price)}</div>` : ""}
        ${rows}
        ${shortDesc ? `<div class="desc">${esc(shortDesc)}</div>` : ""}
-       <div class="cta">Open the AniMart app to message the seller
+       <div class="cta">Open the AgriMart app to message the seller
        or make an offer</div>
      </div>`,
     meta,

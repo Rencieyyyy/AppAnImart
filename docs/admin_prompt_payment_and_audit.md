@@ -9,7 +9,7 @@ the super-admin role split, and audit logs.*
 ---
 
 Implement three features on this admin website. It shares the Supabase
-project `kzhlhrhhfupgvpzjllce` with the AniMart mobile app, so the database
+project `kzhlhrhhfupgvpzjllce` with the AgriMart mobile app, so the database
 contracts below must be kept exactly.
 
 ## Context you must not break

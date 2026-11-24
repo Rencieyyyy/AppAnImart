@@ -147,18 +147,17 @@ class _DashboardPageState extends State<DashboardPage> {
       debugPrint('Chat badge stream failed: $e');
     }
     if (!_planDialogShown) {
-      // Once per app session, after the first frame renders, decide what to
-      // show the user: Super Premium members see a compact sales snapshot
-      // popup with a shortcut to their full analytics page (an exclusive perk
-      // of that tier); free members see the "choose a plan" popup; Premium
-      // members see neither.
+      // Once per app session, decide what to show after first frame:
+      // - Full analytics plans (Pro/Elite): show compact analytics snapshot.
+      // - No active, admin-approved subscription: prompt to choose a plan.
+      // - Other active plans (Basic/Essential): no popup.
       _planDialogShown = true;
       WidgetsBinding.instance.addPostFrameCallback((_) async {
-        final plan = await SubscriptionService.activePlanLabel();
+        final entitlements = await SubscriptionService.activeEntitlements();
         if (!mounted) return;
-        if (plan == 'Super Premium') {
-          showAnalyticsSnapshot(context, plan);
-        } else if (plan != 'Premium') {
+        if (entitlements.hasFullAnalytics) {
+          showAnalyticsSnapshot(context);
+        } else if (!entitlements.isActive) {
           _showPlanDialog();
         }
       });
@@ -391,7 +390,7 @@ class _DashboardPageState extends State<DashboardPage> {
         sellerId: sellerId,
         createdAt: '${row['created_at'] ?? ''}',
         status: (row['status'] as String?) ?? 'active',
-        sellerTier: tierBySeller[sellerId] ?? 'Free',
+        sellerTier: tierBySeller[sellerId] ?? 'None',
       );
     }).toList();
   }
@@ -410,7 +409,7 @@ class _DashboardPageState extends State<DashboardPage> {
   // ── Plan selection dialog ─────────────────────────────────────────────────
 
   void _showPlanDialog() {
-    String selectedPlan = 'free';
+    String selectedPlan = SubscriptionService.plans.first.id;
 
     final List<AppPlan> plans = SubscriptionService.plans;
 
@@ -430,16 +429,8 @@ class _DashboardPageState extends State<DashboardPage> {
       context: context,
       barrierDismissible: false, // must tap X or Continue to dismiss
       builder: (ctx) {
-        // Paid plans use the pay-first flow on the full plans page: pay via
-        // GCash, attach the receipt, and only then is the request submitted.
-        // Free just closes the popup — it needs no approval.
         void submit() {
-          final plan = SubscriptionService.planById(selectedPlan);
           Navigator.pop(ctx);
-          if (plan.isFree) {
-            showTopMessage(context, "You're on the Free plan.", isError: false);
-            return;
-          }
           Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => const PremiumSubscriptionPage()),
@@ -742,9 +733,29 @@ class _DashboardPageState extends State<DashboardPage> {
       }
     }
 
-    // Super Premium sellers get priority placement — their listings always
-    // surface above Premium / Free sellers; ties fall back to the chosen sort.
-    int rank(LivestockItem i) => i.sellerTier == 'Super Premium' ? 1 : 0;
+    // Placement order:
+    // Elite (top) > Essential/Pro (priority) > Basic > no active plan.
+    int rank(LivestockItem i) {
+      switch (i.sellerTier.trim()) {
+        case 'Animart Elite':
+        case 'Elite':
+        case 'Super Premium':
+          return 4;
+        case 'Animart Pro':
+        case 'Pro':
+        case 'Premium':
+        case 'Animart Essential':
+        case 'Essential':
+          return 3;
+        case 'Animart Basic':
+        case 'Basic':
+        case 'Free':
+          return 2;
+        default:
+          return 1;
+      }
+    }
+
     items = [...items]
       ..sort((a, b) {
         final r = rank(b) - rank(a);
@@ -1885,6 +1896,10 @@ class _DashboardPageState extends State<DashboardPage> {
                           : Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
+                                if (_showAllCategories &&
+                                    _searchQuery.isEmpty &&
+                                    _filterSortBy == 'Default')
+                                  _buildFeaturedEliteBanner(otherItems),
                                 if (otherItems.isNotEmpty)
                                   GridView.count(
                                     shrinkWrap: true,
@@ -2091,6 +2106,203 @@ class _DashboardPageState extends State<DashboardPage> {
     _loadFavorites();
     _loadBlocked();
     _loadReservedForMe();
+  }
+
+  Widget _buildFeaturedEliteBanner(List<LivestockItem> items) {
+    final featured = items
+        .where((i) =>
+            (i.sellerTier == 'Animart Elite' || i.sellerTier == 'Elite') &&
+            i.status != 'sold' &&
+            i.status != 'reserved')
+        .take(10)
+        .toList();
+    if (featured.isEmpty) return const SizedBox.shrink();
+
+    Widget bannerImage(String path) {
+      if (path.isEmpty) {
+        return Container(
+          color: const Color(0xFFEAF8F0),
+          child: const Icon(Icons.pets, color: Color(0xFF1D9E75)),
+        );
+      }
+      final isNetwork =
+          path.startsWith('http://') || path.startsWith('https://');
+      if (isNetwork) {
+        return Image.network(
+          path,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => Container(
+            color: const Color(0xFFEAF8F0),
+            child: const Icon(Icons.broken_image_outlined,
+                color: Color(0xFF1D9E75)),
+          ),
+        );
+      }
+      return Image.asset(
+        path,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => Container(
+          color: const Color(0xFFEAF8F0),
+          child: const Icon(Icons.image_not_supported_outlined,
+              color: Color(0xFF1D9E75)),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF1D9E75), Color(0xFF6DBF99)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF1D9E75).withOpacity(0.18),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.workspace_premium_rounded,
+                      color: Colors.white, size: 20),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Featured on AniMart',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    'Elite Sellers',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Top listings from Animart Elite sellers',
+                style: TextStyle(color: Colors.white70, fontSize: 12),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 132,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: featured.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  itemBuilder: (_, i) {
+                    final item = featured[i];
+                    return GestureDetector(
+                      onTap: () => _openListing(item),
+                      child: Container(
+                        width: 220,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          children: [
+                            ClipRRect(
+                              borderRadius: const BorderRadius.horizontal(
+                                  left: Radius.circular(14)),
+                              child: SizedBox(
+                                width: 86,
+                                height: 132,
+                                child: bannerImage(item.imagePath),
+                              ),
+                            ),
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.all(10),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF3E8FF),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: const Text(
+                                        'Top Placement',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF7C3AED),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      item.label,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.black87,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      item.priceText,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF1D9E75),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      item.sellerName.isNotEmpty
+                                          ? item.sellerName
+                                          : 'Elite Seller',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        color: Colors.black45,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
+    );
   }
 
   Widget _buildCategoryCard(LivestockItem item) {

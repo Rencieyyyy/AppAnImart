@@ -284,7 +284,7 @@ as $fn$
   )
   select m.id,
          m.other_uid,
-         coalesce(u.name, 'AniMart User'),
+         coalesce(u.name, 'AgriMart User'),
          u.avatar_url,
          coalesce(u.is_seller, false),
          m.last_message,

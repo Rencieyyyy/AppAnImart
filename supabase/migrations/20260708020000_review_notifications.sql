@@ -70,8 +70,8 @@ begin
     'Reviews from verified buyers build your Trust Score and help future '
     || 'buyers choose you. You can see all your reviews on your seller '
     || 'profile. Only you can see this notification.' || E'\n\n' ||
-    'Thank you for selling on AniMart.' || E'\n' ||
-    '— The AniMart Team';
+    'Thank you for selling on AgriMart.' || E'\n' ||
+    '— The AgriMart Team';
 
   insert into public.announcements (admin_id, title, body, status, audience, recipient_id)
   values (v_admin_id, v_title, v_body, 'Active', 'sellers', new.seller_id)

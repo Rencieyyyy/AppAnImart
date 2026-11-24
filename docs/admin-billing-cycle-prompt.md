@@ -4,7 +4,7 @@ Copy everything below the line into a session on the admin website project.
 
 ---
 
-The AniMart mobile app now lets sellers request **yearly** billing for paid
+The AgriMart mobile app now lets sellers request **yearly** billing for paid
 plans, and the shared `subscriptions` table has a new column to carry it. The
 migration (already applied to the shared Supabase database by the app repo,
 file `20260703000000_subscriptions_billing_cycle.sql`) did the following:

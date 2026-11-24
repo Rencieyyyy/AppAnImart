@@ -10,6 +10,7 @@ import 'friendly_error.dart';
 import 'main.dart';
 import 'profile.dart';
 import 'services/location_service.dart';
+import 'services/subscription_service.dart';
 import 'widgets/city_picker.dart';
 import 'widgets/top_message.dart';
 
@@ -351,6 +352,52 @@ class _SellerPageState extends State<SellerPage> {
     if (userId == null) {
       showTopMessage(context, 'You are not signed in. Please log in again.');
       return;
+    }
+
+    // Subscription enforcement: publishing requires an active, admin-approved
+    // plan and must respect the plan's active-listing limit.
+    final entitlements = await SubscriptionService.activeEntitlements();
+    if (!mounted) return;
+    if (!entitlements.isActive || !entitlements.canCreateListings) {
+      showTopMessage(
+        context,
+        'You need an active, admin-approved subscription plan to publish listings. '
+        'Subscribe to a plan and wait for admin approval to continue.',
+      );
+      return;
+    }
+
+    final maxListings = entitlements.maxActiveListings;
+    if (maxListings != null) {
+      try {
+        final activeRows = await supabase
+            .from('listings')
+            .select('id')
+            .eq('seller_id', userId)
+            .eq('status', 'active');
+        final activeCount = (activeRows as List).length;
+        if (activeCount >= maxListings) {
+          if (!mounted) return;
+          showTopMessage(
+            context,
+            'Your ${entitlements.planLabel} plan allows up to $maxListings active listings. '
+            'Disable or delete an active listing, or upgrade your plan to publish more.',
+          );
+          return;
+        }
+      } catch (e) {
+        if (!mounted) return;
+        showTopMessage(
+          context,
+          friendlyError(
+            e,
+            action: 'check_listing_limit',
+            fallback:
+                'Could not verify your listing limit right now. Please try again.',
+          ),
+        );
+        return;
+      }
     }
 
     final images = List<_PickedImage>.from(_pickedImages);

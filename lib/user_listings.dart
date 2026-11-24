@@ -3,6 +3,7 @@ import 'package:ani_mart/product_detail.dart';
 import 'cloudinary_function.dart';
 import 'friendly_error.dart';
 import 'main.dart';
+import 'services/subscription_service.dart';
 import 'widgets/top_message.dart';
 
 /// Shows every listing published by a single user (seller).
@@ -188,9 +189,65 @@ class _UserListingsPageState extends State<UserListingsPage> {
 
   /// Sets the status of every selected listing to [newStatus]
   /// ('disabled' hides it from buyers, 'active' makes it public again).
+  /// Enabling listings requires an active, admin-approved subscription and
+  /// respects the plan's active listing cap.
   Future<void> _setStatusSelected(String newStatus) async {
     final ids = _selectedRawIds;
     if (ids.isEmpty || _busy) return;
+
+    if (newStatus == 'active') {
+      final uid = supabase.auth.currentUser?.id;
+      if (uid == null) {
+        showTopMessage(context, 'Please sign in to manage your listings.',
+            isError: true);
+        return;
+      }
+      final entitlements = await SubscriptionService.activeEntitlements();
+      if (!entitlements.canCreateListings) {
+        showTopMessage(
+          context,
+          'You need an active, admin-approved subscription to enable listings.',
+          isError: true,
+        );
+        return;
+      }
+      final selectedToEnable = _listings.where((row) {
+        final id = row['id']?.toString();
+        if (id == null || !_selectedIds.contains(id)) return false;
+        final status = ((row['status'] as String?) ?? 'active').toLowerCase();
+        return status != 'active';
+      }).length;
+      if (selectedToEnable > 0 && entitlements.maxActiveListings != null) {
+        try {
+          final activeRows = await supabase
+              .from('listings')
+              .select('id')
+              .eq('user_id', uid)
+              .eq('status', 'active');
+          final activeCount = activeRows.length;
+          final cap = entitlements.maxActiveListings!;
+          if (activeCount + selectedToEnable > cap) {
+            showTopMessage(
+              context,
+              'Your ${entitlements.planLabel} plan allows up to $cap active listings. '
+              'Disable or remove other listings before enabling more.',
+              isError: true,
+            );
+            return;
+          }
+        } catch (e) {
+          showTopMessage(
+            context,
+            friendlyError(e,
+                action: 'check listing limit',
+                fallback:
+                    'Could not verify your listing limit. Please try again.'),
+            isError: true,
+          );
+          return;
+        }
+      }
+    }
 
     setState(() => _busy = true);
     try {
@@ -405,7 +462,7 @@ class _UserListingsPageState extends State<UserListingsPage> {
     final title = (row['title'] as String?) ?? 'Untitled';
     final price = _formatPrice(row['price']);
     final imageUrl = (row['image_url'] as String?)?.trim() ?? '';
-    final image = imageUrl.isNotEmpty ? imageUrl : 'images/chicken.png';
+    final image = imageUrl.isNotEmpty ? imageUrl : 'images/animartLOGO.png';
     final status = ((row['status'] as String?) ?? 'active');
     final isDisabled = status.toLowerCase() != 'active';
     final selected = _selectedIds.contains(id);
@@ -555,9 +612,15 @@ class _UserListingsPageState extends State<UserListingsPage> {
   Widget _listingImage(String path) {
     Widget placeholder() => Container(
           color: const Color(0xFFD6F0E4),
-          child: const Icon(Icons.image_not_supported_outlined,
-              color: Colors.white54, size: 40),
+          alignment: Alignment.center,
+          child: Image.asset(
+            'images/animartLOGO.png',
+            width: 40,
+            height: 40,
+            fit: BoxFit.contain,
+          ),
         );
+    if (path.trim().isEmpty) return placeholder();
     return path.startsWith('http')
         ? Image.network(path,
             width: double.infinity,

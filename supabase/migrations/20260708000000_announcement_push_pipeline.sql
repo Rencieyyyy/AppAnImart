@@ -130,7 +130,7 @@ begin
   v_title := format('%s Plan Sale — %s%% Off', new.name, v_discount_text);
 
   v_body :=
-    'Dear AniMart users,' || E'\n\n' ||
+    'Dear AgriMart users,' || E'\n\n' ||
     format(
       'We are pleased to announce that the %s subscription plan is now on sale. '
       || 'For a limited time, enjoy %s%% off the regular monthly price: the plan '
@@ -151,8 +151,8 @@ begin
     end || E'\n\n' ||
     'To upgrade, open the app and go to Profile → Premium Subscription.'
     || E'\n\n' ||
-    'Thank you for being part of AniMart.' || E'\n' ||
-    '— The AniMart Team';
+    'Thank you for being part of AgriMart.' || E'\n' ||
+    '— The AgriMart Team';
 
   -- 'Active' matches the admin panel's uiStatusToDb() casing.
   insert into public.announcements (admin_id, title, body, status, audience)

@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'friendly_error.dart';
 import 'main.dart';
+import 'services/subscription_service.dart';
 import 'widgets/top_message.dart';
 
 /// Live customer-support chat between the signed-in user and an admin.
@@ -50,6 +51,10 @@ class _SupportChatPageState extends State<SupportChatPage> {
   Stream<List<Map<String, dynamic>>>? _stream;
   String? _uid;
   bool _sending = false;
+  bool _checkingAccess = true;
+  bool _hasChatSupport = false;
+  String _accessMessage =
+      'Chat support requires an active, admin-approved Essential, Pro, or Elite subscription.';
 
   /// Signed URLs for image messages, cached per object path so the realtime
   /// stream's rebuilds don't re-sign (and re-download) every picture.
@@ -60,13 +65,28 @@ class _SupportChatPageState extends State<SupportChatPage> {
     super.initState();
     final uid = supabase.auth.currentUser?.id;
     _uid = uid;
-    if (uid != null) {
-      _stream = supabase
-          .from('support_messages')
-          .stream(primaryKey: ['id'])
-          .eq('user_id', uid)
-          .order('created_at', ascending: true);
-    }
+    _init();
+  }
+
+  Future<void> _init() async {
+    final uid = _uid;
+    final entitlements = await SubscriptionService.activeEntitlements();
+    if (!mounted) return;
+    final allowed = entitlements.chatSupport;
+    setState(() {
+      _hasChatSupport = allowed;
+      _checkingAccess = false;
+      _accessMessage = entitlements.isActive
+          ? 'Chat support is not included in your current plan. Upgrade to Animart Essential, Pro, or Elite.'
+          : 'Chat support requires an active, admin-approved Essential, Pro, or Elite subscription.';
+      if (uid != null && allowed) {
+        _stream = supabase
+            .from('support_messages')
+            .stream(primaryKey: ['id'])
+            .eq('user_id', uid)
+            .order('created_at', ascending: true);
+      }
+    });
   }
 
   @override
@@ -299,12 +319,58 @@ class _SupportChatPageState extends State<SupportChatPage> {
           ],
         ),
       ),
-      body: Column(
-        children: [
-          Expanded(child: _buildMessages()),
-          _buildComposer(),
-        ],
-      ),
+      body: _checkingAccess
+          ? const Center(child: CircularProgressIndicator(color: _brand))
+          : !_hasChatSupport
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 72,
+                          height: 72,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE8F8F1),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Icon(Icons.lock_outline_rounded,
+                              color: Color(0xFF3AA876), size: 34),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Chat Support Unavailable',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF1A2E22),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _accessMessage,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            color: Colors.black54,
+                            height: 1.45,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : _uid == null
+                  ? const Center(
+                      child: Text('Please sign in to chat with support.'))
+                  : Column(
+                      children: [
+                        Expanded(child: _buildMessages()),
+                        _buildComposer(),
+                      ],
+                    ),
     );
   }
 

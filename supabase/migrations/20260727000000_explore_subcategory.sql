@@ -53,7 +53,7 @@ as $fn$
     l.created_at,
     l.seller_id,
     l.status,
-    coalesce(nullif(trim(u.name), ''), 'AniMart User'),
+    coalesce(nullif(trim(u.name), ''), 'AgriMart User'),
     case
       when me.lat is null or me.lng is null
         or u.latitude is null or u.longitude is null then null

@@ -2362,11 +2362,17 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
   Widget _imageFallback() => Container(
         color: const Color(0xFFD6F0E4),
-        child: const Icon(Icons.image_not_supported_outlined,
-            color: Colors.white54, size: 60),
+        alignment: Alignment.center,
+        child: Image.asset(
+          'images/animartLOGO.png',
+          width: 72,
+          height: 72,
+          fit: BoxFit.contain,
+        ),
       );
 
   Widget _carouselImage(String path) {
+    if (path.trim().isEmpty) return _imageFallback();
     return path.startsWith('http')
         ? Image.network(path,
             fit: BoxFit.contain,
@@ -2500,9 +2506,16 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
   bool _showSold = false;
   _SellerSort _sortMode = _SellerSort.newest;
 
-  /// "Verified Seller" is only for sellers on a paid tier
-  /// (Premium / Super Premium), resolved via the seller_tiers RPC.
-  bool _isVerifiedSeller = false;
+  /// Seller tier label resolved from seller_tiers RPC for badges/placement UI.
+  String _sellerTierLabel = 'None';
+  bool get _isVerifiedSeller =>
+      _sellerTierLabel == 'Animart Essential' ||
+      _sellerTierLabel == 'Animart Pro' ||
+      _sellerTierLabel == 'Animart Elite' ||
+      _sellerTierLabel == 'Premium' ||
+      _sellerTierLabel == 'Super Premium';
+  bool get _isSuperPremiumSeller =>
+      _sellerTierLabel == 'Animart Elite' || _sellerTierLabel == 'Super Premium';
 
   /// Whether the current user has blocked this seller.
   bool _isBlocked = false;
@@ -2569,10 +2582,9 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
       });
       final tier = (tiers is List && tiers.isNotEmpty)
           ? '${(tiers.first as Map)['tier']}'
-          : 'Free';
+          : 'None';
       if (mounted) {
-        setState(() =>
-            _isVerifiedSeller = tier == 'Premium' || tier == 'Super Premium');
+        setState(() => _sellerTierLabel = tier);
       }
     } catch (e) {
       debugPrint('Failed to load seller tier: $e');
@@ -2860,7 +2872,7 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
         builder: (_) => ProductDetailPage(
           name: (row['title'] as String?) ?? 'Untitled',
           price: _formatPrice(row['price']),
-          image: img.isNotEmpty ? img : 'images/chicken.png',
+          image: img.isNotEmpty ? img : 'images/animartLOGO.png',
           images: imgs,
           description: (row['description'] as String?) ?? '',
           condition: (row['condition'] as String?) ?? '',
@@ -2881,9 +2893,15 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
   Widget _listingThumb(String path) {
     Widget placeholder() => Container(
           color: const Color(0xFFD6F0E4),
-          child: const Icon(Icons.image_not_supported_outlined,
-              color: Colors.white54, size: 32),
+          alignment: Alignment.center,
+          child: Image.asset(
+            'images/animartLOGO.png',
+            width: 32,
+            height: 32,
+            fit: BoxFit.contain,
+          ),
         );
+    if (path.trim().isEmpty) return placeholder();
     return path.startsWith('http')
         ? Image.network(path,
             fit: BoxFit.cover, errorBuilder: (_, __, ___) => placeholder())
@@ -2965,7 +2983,13 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
                   style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black87)),
                 if (_isVerifiedSeller) ...[
                   const SizedBox(width: 4),
-                  const Icon(Icons.verified, color: Colors.blue, size: 20),
+                  Icon(
+                    Icons.verified,
+                    color: _isSuperPremiumSeller
+                        ? const Color(0xFF8E5BE8)
+                        : Colors.blue,
+                    size: 20,
+                  ),
                 ],
               ],
             ),
@@ -3057,13 +3081,36 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
                 decoration: BoxDecoration(
                   color: const Color(0xFFF7F7F7),
                   borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: _isSuperPremiumSeller
+                        ? const Color(0xFFE7D8FF)
+                        : const Color(0xFFE5E7EB),
+                  ),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.verified_outlined, color: Color(0xFF6DBF99), size: 18),
-                    SizedBox(width: 8),
-                    Text('Verified Seller',
-                      style: TextStyle(fontSize: 13, color: Colors.black87, fontWeight: FontWeight.w500)),
+                    Icon(
+                      _isSuperPremiumSeller
+                          ? Icons.workspace_premium_rounded
+                          : Icons.verified_outlined,
+                      color: _isSuperPremiumSeller
+                          ? const Color(0xFF8E5BE8)
+                          : const Color(0xFF6DBF99),
+                      size: 18,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _isSuperPremiumSeller
+                            ? 'Verified + Super Premium Seller'
+                            : 'Verified Seller',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.black87,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -3222,7 +3269,7 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
                                               BlendMode.multiply),
                                       child: _listingThumb(img.isNotEmpty
                                           ? img
-                                          : 'images/chicken.png'),
+                                          : 'images/animartLOGO.png'),
                                     ),
                                     if (isSold)
                                       Positioned(

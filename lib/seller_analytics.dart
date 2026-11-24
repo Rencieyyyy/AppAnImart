@@ -1,12 +1,15 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'main.dart';
 import 'services/marketplace_service.dart';
+import 'services/subscription_service.dart';
 
-/// Sales analytics a seller uses to monitor their performance.
+/// Sales analytics a seller uses to monitor performance.
 ///
-/// A **Super Premium** exclusive: the popup (and its advanced metrics) is
-/// only ever shown to Super Premium sellers, alongside their Priority
-/// Listing perk.
+/// Access is determined by the user's active, admin-approved subscription:
+/// - Animart Essential: Basic analytics report
+/// - Animart Pro / Animart Elite: Full analytics suite
+/// - No active approved subscription: unavailable
+
 /// One month's worth of listing activity for the bar graph.
 class MonthlyCount {
   final String label;
@@ -72,7 +75,7 @@ class SellerAnalytics {
     trustScore: 0,
     inventoryValue: 0,
     avgPrice: 0,
-    topCategory: '—',
+    topCategory: 'â€”',
     rating: SellerRating.empty,
   );
 
@@ -84,7 +87,7 @@ class SellerAnalytics {
     double inventory = 0, soldValue = 0;
     final categoryCounts = <String, int>{};
     int sales = 0, trust = 0;
-    // Last six calendar months (oldest first) for the activity graph.
+
     final now = DateTime.now();
     final months =
         List.generate(6, (i) => DateTime(now.year, now.month - 5 + i));
@@ -93,6 +96,7 @@ class SellerAnalytics {
       'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
     ];
+
     try {
       final listings = await supabase
           .from('listings')
@@ -141,7 +145,7 @@ class SellerAnalytics {
     final rating = await MarketplaceService.fetchSellerRating(userId);
     if (rating.hasTrustSignal) trust = rating.trustPercent;
 
-    String topCat = '—';
+    String topCat = 'â€”';
     int best = 0;
     categoryCounts.forEach((cat, n) {
       if (n > best) {
@@ -150,9 +154,6 @@ class SellerAnalytics {
       }
     });
 
-    // Buyer interest: how many times buyers saved this seller's listings.
-    // Comes from the seller_saves_count RPC (favorites RLS hides the rows
-    // themselves); treat any failure as "no data".
     int saves = 0;
     try {
       final res = await supabase
@@ -162,8 +163,6 @@ class SellerAnalytics {
       debugPrint('Failed to load saves count: $e');
     }
 
-    // Marketplace-wide average asking price in the seller's top category, so
-    // they can see whether their pricing is competitive.
     double marketAvg = 0;
     if (best > 0) {
       try {
@@ -213,49 +212,98 @@ class SellerAnalytics {
   }
 }
 
-/// Whether [plan] is the top "Super Premium" tier.
-bool isSuperPremiumPlan(String plan) => plan.trim() == 'Super Premium';
+/// Backward-compatible helper retained for legacy call sites.
+bool isSuperPremiumPlan(String plan) =>
+    SubscriptionService.planForLabel(plan)?.id == 'elite';
 
-/// Shows the tier-aware analytics view for the signed-in user.
-///
-/// Super Premium sellers get the dedicated full [SellerAnalyticsPage]; other
-/// premium tiers keep the compact dialog.
-Future<void> showSellerAnalytics(BuildContext context, String plan) async {
+/// Shows analytics based on the user's active, admin-approved subscription.
+/// [plan] is accepted for backward compatibility but entitlements are resolved
+/// from the current subscription state.
+Future<void> showSellerAnalytics(BuildContext context, [String? plan]) async {
   final user = supabase.auth.currentUser;
   if (user == null) return;
-  if (isSuperPremiumPlan(plan)) {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => SellerAnalyticsPage(plan: plan)),
+
+  final entitlements = await SubscriptionService.activeEntitlements();
+  if (!context.mounted) return;
+
+  if (!entitlements.hasBasicAnalytics) {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text('Analytics unavailable'),
+        content: const Text(
+          'Seller analytics are available only with an active, admin-approved subscription.\n\n'
+          'Animart Essential includes a Basic analytics report.\n'
+          'Animart Pro and Animart Elite include the Full analytics suite.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
     );
     return;
   }
+
   final data = await SellerAnalytics.load(user.id);
   if (!context.mounted) return;
+
+  if (entitlements.hasFullAnalytics) {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SellerAnalyticsPage(
+          planLabel: entitlements.planLabel,
+          entitlements: entitlements,
+        ),
+      ),
+    );
+    return;
+  }
+
   showDialog(
     context: context,
-    builder: (_) => _SellerAnalyticsDialog(plan: plan, data: data),
+    builder: (_) => _SellerAnalyticsDialog(
+      planLabel: entitlements.planLabel,
+      data: data,
+      entitlements: entitlements,
+    ),
   );
 }
 
-/// Shown once right after login to Super Premium sellers: a compact popup
-/// with just the essential numbers, plus a shortcut to the full
-/// [SellerAnalyticsPage].
-Future<void> showAnalyticsSnapshot(BuildContext context, String plan) async {
+/// Shows a compact analytics snapshot for plans with full analytics access.
+Future<void> showAnalyticsSnapshot(BuildContext context, [String? plan]) async {
   final user = supabase.auth.currentUser;
   if (user == null) return;
+
+  final entitlements = await SubscriptionService.activeEntitlements();
+  if (!context.mounted) return;
+  if (!entitlements.hasFullAnalytics) return;
+
   final data = await SellerAnalytics.load(user.id);
   if (!context.mounted) return;
+
   showDialog(
     context: context,
-    builder: (_) => _AnalyticsSnapshotDialog(plan: plan, data: data),
+    builder: (_) => _AnalyticsSnapshotDialog(
+      planLabel: entitlements.planLabel,
+      data: data,
+      entitlements: entitlements,
+    ),
   );
 }
-
 class _AnalyticsSnapshotDialog extends StatelessWidget {
-  final String plan;
+  final String planLabel;
   final SellerAnalytics data;
-  const _AnalyticsSnapshotDialog({required this.plan, required this.data});
+  final PlanEntitlements entitlements;
+  const _AnalyticsSnapshotDialog({
+    required this.planLabel,
+    required this.data,
+    required this.entitlements,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -270,16 +318,17 @@ class _AnalyticsSnapshotDialog extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header
               Row(
                 children: [
                   Container(
-                    width: 42, height: 42,
+                    width: 42,
+                    height: 42,
                     decoration: BoxDecoration(
                       color: const Color(0xFFE8F8F1),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.insights_rounded, color: Color(0xFF1D9E75), size: 22),
+                    child: const Icon(Icons.insights_rounded,
+                        color: Color(0xFF1D9E75), size: 22),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -287,39 +336,44 @@ class _AnalyticsSnapshotDialog extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text('Sales Snapshot',
-                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF1A2E22))),
-                        Text('$plan member overview',
-                            style: const TextStyle(fontSize: 12, color: Colors.black45)),
+                            style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF1A2E22))),
+                        Text('$planLabel overview',
+                            style: const TextStyle(
+                                fontSize: 12, color: Colors.black45)),
                       ],
                     ),
                   ),
                   GestureDetector(
                     onTap: () => Navigator.pop(context),
-                    child: const Icon(Icons.close, color: Colors.black45, size: 22),
+                    child: const Icon(Icons.close,
+                        color: Colors.black45, size: 22),
                   ),
                 ],
               ),
               const SizedBox(height: 18),
-
-              // ── Essentials ──
               Row(
                 children: [
-                  _metricCard('${data.totalListings}', 'Total Listings', Icons.inventory_2_outlined, const Color(0xFF3AA876)),
+                  _metricCard('${data.totalListings}', 'Total Listings',
+                      Icons.inventory_2_outlined, const Color(0xFF3AA876)),
                   const SizedBox(width: 10),
-                  _metricCard('${data.activeListings}', 'Active', Icons.check_circle_outline, const Color(0xFF2196F3)),
+                  _metricCard('${data.activeListings}', 'Active',
+                      Icons.check_circle_outline, const Color(0xFF2196F3)),
                 ],
               ),
               const SizedBox(height: 10),
               Row(
                 children: [
-                  _metricCard('${data.salesCount}', 'Sales', Icons.shopping_bag_outlined, const Color(0xFFFFB300)),
+                  _metricCard('${data.salesCount}', 'Sales',
+                      Icons.shopping_bag_outlined, const Color(0xFFFFB300)),
                   const SizedBox(width: 10),
-                  _metricCard('${data.trustScore}%', 'Trust Score', Icons.verified_outlined, const Color(0xFF1D9E75)),
+                  _metricCard('${data.trustScore}%', 'Trust Score',
+                      Icons.verified_outlined, const Color(0xFF1D9E75)),
                 ],
               ),
               const SizedBox(height: 16),
-
-              // Shortcut to the full analytics page.
               SizedBox(
                 width: double.infinity,
                 height: 44,
@@ -329,7 +383,11 @@ class _AnalyticsSnapshotDialog extends StatelessWidget {
                     nav.pop();
                     nav.push(
                       MaterialPageRoute(
-                          builder: (_) => SellerAnalyticsPage(plan: plan)),
+                        builder: (_) => SellerAnalyticsPage(
+                          planLabel: planLabel,
+                          entitlements: entitlements,
+                        ),
+                      ),
                     );
                   },
                   style: ElevatedButton.styleFrom(
@@ -341,7 +399,8 @@ class _AnalyticsSnapshotDialog extends StatelessWidget {
                   ),
                   icon: const Icon(Icons.bar_chart_rounded, size: 18),
                   label: const Text('View Full Analytics',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      style:
+                          TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                 ),
               ),
             ],
@@ -352,11 +411,15 @@ class _AnalyticsSnapshotDialog extends StatelessWidget {
   }
 }
 
-/// Full-page sales analytics — the Super Premium experience. Loads its own
-/// data so it can be pushed instantly, and supports pull-to-refresh.
+/// Full-page analytics experience for plans with the full analytics suite.
 class SellerAnalyticsPage extends StatefulWidget {
-  final String plan;
-  const SellerAnalyticsPage({super.key, required this.plan});
+  final String planLabel;
+  final PlanEntitlements entitlements;
+  const SellerAnalyticsPage({
+    super.key,
+    required this.planLabel,
+    required this.entitlements,
+  });
 
   @override
   State<SellerAnalyticsPage> createState() => _SellerAnalyticsPageState();
@@ -374,8 +437,9 @@ class _SellerAnalyticsPageState extends State<SellerAnalyticsPage> {
 
   Future<void> _load() async {
     final user = supabase.auth.currentUser;
-    final data =
-        user == null ? SellerAnalytics.empty : await SellerAnalytics.load(user.id);
+    final data = user == null
+        ? SellerAnalytics.empty
+        : await SellerAnalytics.load(user.id);
     if (!mounted) return;
     setState(() {
       _data = data;
@@ -396,7 +460,7 @@ class _SellerAnalyticsPageState extends State<SellerAnalyticsPage> {
           children: [
             const Text('Sales Analytics',
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-            Text('${widget.plan} member overview',
+            Text('${widget.planLabel} · Full analytics suite',
                 style: const TextStyle(fontSize: 11, color: Colors.white70)),
           ],
         ),
@@ -408,15 +472,12 @@ class _SellerAnalyticsPageState extends State<SellerAnalyticsPage> {
               color: const Color(0xFF1D9E75),
               onRefresh: _load,
               child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
                 children: [
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 480),
-                      child:
-                          _AnalyticsSections(plan: widget.plan, data: _data),
-                    ),
+                  _AnalyticsSections(
+                    planLabel: widget.planLabel,
+                    data: _data,
+                    entitlements: widget.entitlements,
                   ),
                 ],
               ),
@@ -425,10 +486,16 @@ class _SellerAnalyticsPageState extends State<SellerAnalyticsPage> {
   }
 }
 
+/// Compact analytics dialog for plans with basic analytics access.
 class _SellerAnalyticsDialog extends StatelessWidget {
-  final String plan;
+  final String planLabel;
   final SellerAnalytics data;
-  const _SellerAnalyticsDialog({required this.plan, required this.data});
+  final PlanEntitlements entitlements;
+  const _SellerAnalyticsDialog({
+    required this.planLabel,
+    required this.data,
+    required this.entitlements,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -444,37 +511,50 @@ class _SellerAnalyticsDialog extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header
                 Row(
                   children: [
                     Container(
-                      width: 42, height: 42,
+                      width: 42,
+                      height: 42,
                       decoration: BoxDecoration(
                         color: const Color(0xFFE8F8F1),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.insights_rounded, color: Color(0xFF1D9E75), size: 22),
+                      child: const Icon(Icons.insights_rounded,
+                          color: Color(0xFF1D9E75), size: 22),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Sales Analytics',
-                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF1A2E22))),
-                          Text('$plan member overview',
-                              style: const TextStyle(fontSize: 12, color: Colors.black45)),
+                          Text(
+                              entitlements.hasFullAnalytics
+                                  ? 'Sales Analytics'
+                                  : 'Basic Analytics Report',
+                              style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF1A2E22))),
+                          Text('$planLabel overview',
+                              style: const TextStyle(
+                                  fontSize: 12, color: Colors.black45)),
                         ],
                       ),
                     ),
                     GestureDetector(
                       onTap: () => Navigator.pop(context),
-                      child: const Icon(Icons.close, color: Colors.black45, size: 22),
+                      child: const Icon(Icons.close,
+                          color: Colors.black45, size: 22),
                     ),
                   ],
                 ),
                 const SizedBox(height: 18),
-                _AnalyticsSections(plan: plan, data: data),
+                _AnalyticsSections(
+                  planLabel: planLabel,
+                  data: data,
+                  entitlements: entitlements,
+                ),
               ],
             ),
           ),
@@ -484,17 +564,23 @@ class _SellerAnalyticsDialog extends StatelessWidget {
   }
 }
 
-/// The metric cards, graphs and perk banner shared by the compact dialog and
-/// the full-page Super Premium view.
+/// Metric cards and insights shared by basic and full analytics views.
 class _AnalyticsSections extends StatelessWidget {
-  final String plan;
+  final String planLabel;
   final SellerAnalytics data;
-  const _AnalyticsSections({required this.plan, required this.data});
+  final PlanEntitlements entitlements;
+  const _AnalyticsSections({
+    required this.planLabel,
+    required this.data,
+    required this.entitlements,
+  });
 
   String _peso(double value) {
     if (value >= 1000) {
       final k = value / 1000;
-      final text = k == k.roundToDouble() ? k.toInt().toString() : k.toStringAsFixed(1);
+      final text = k == k.roundToDouble()
+          ? k.toInt().toString()
+          : k.toStringAsFixed(1);
       return '₱${text}k';
     }
     return '₱${value == value.roundToDouble() ? value.toInt() : value.toStringAsFixed(0)}';
@@ -502,123 +588,178 @@ class _AnalyticsSections extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isSuper = isSuperPremiumPlan(plan);
+    final full = entitlements.hasFullAnalytics;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // ── Core metrics (all premium tiers) ──
         Row(
           children: [
-            _metricCard('${data.totalListings}', 'Total Listings', Icons.inventory_2_outlined, const Color(0xFF3AA876)),
+            _metricCard('${data.totalListings}', 'Total Listings',
+                Icons.inventory_2_outlined, const Color(0xFF3AA876)),
             const SizedBox(width: 10),
-            _metricCard('${data.activeListings}', 'Active', Icons.check_circle_outline, const Color(0xFF2196F3)),
+            _metricCard('${data.activeListings}', 'Active',
+                Icons.check_circle_outline, const Color(0xFF2196F3)),
           ],
         ),
         const SizedBox(height: 10),
         Row(
           children: [
-            _metricCard('${data.salesCount}', 'Sales', Icons.shopping_bag_outlined, const Color(0xFFFFB300)),
+            _metricCard('${data.salesCount}', 'Sales',
+                Icons.shopping_bag_outlined, const Color(0xFFFFB300)),
             const SizedBox(width: 10),
-            _metricCard('${data.trustScore}%', 'Trust Score', Icons.verified_outlined, const Color(0xFF1D9E75)),
+            _metricCard('${data.trustScore}%', 'Trust Score',
+                Icons.verified_outlined, const Color(0xFF1D9E75)),
           ],
         ),
         const SizedBox(height: 18),
-
-        // ── Business performance ──
-        const Text('Business',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1A2E22))),
+        const Text('Performance',
+            style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF1A2E22))),
         const SizedBox(height: 10),
         Row(
           children: [
-            _metricCard(_peso(data.soldValue), 'Revenue (Sold)', Icons.payments_outlined, const Color(0xFF3AA876)),
+            _metricCard(_peso(data.soldValue), 'Revenue (Sold)',
+                Icons.payments_outlined, const Color(0xFF3AA876)),
             const SizedBox(width: 10),
-            _metricCard('${data.sellThroughPercent}%', 'Sell-through', Icons.trending_up_rounded, const Color(0xFF2196F3)),
+            _metricCard('${data.sellThroughPercent}%', 'Sell-through',
+                Icons.trending_up_rounded, const Color(0xFF2196F3)),
           ],
         ),
         const SizedBox(height: 10),
         Row(
           children: [
-            _metricCard('${data.savesCount}', 'Saves by Buyers', Icons.favorite_border_rounded, const Color(0xFFE53E3E)),
+            _metricCard('${data.savesCount}', 'Saves by Buyers',
+                Icons.favorite_border_rounded, const Color(0xFFE53E3E)),
             const SizedBox(width: 10),
             _metricCard(
-                data.marketAvgPrice > 0 ? _peso(data.marketAvgPrice) : '—',
-                'Market Avg. Price', Icons.storefront_outlined, const Color(0xFFFFB300)),
+                data.rating.hasReviews
+                    ? '${data.rating.average.toStringAsFixed(1)} (${data.rating.count})'
+                    : 'No reviews',
+                'Avg. Rating',
+                Icons.star_outline_rounded,
+                const Color(0xFF1D9E75)),
           ],
         ),
-        if (data.marketAvgPrice > 0 && data.avgPrice > 0) ...[
+        if (full) ...[
+          const SizedBox(height: 18),
+          const Text('Advanced',
+              style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF1A2E22))),
           const SizedBox(height: 10),
-          _PricingInsight(data: data),
-        ],
-        const SizedBox(height: 18),
-
-        // ── Advanced metrics ──
-        const Text('Advanced',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1A2E22))),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            _metricCard(_peso(data.inventoryValue), 'Inventory Value', Icons.account_balance_wallet_outlined, const Color(0xFF3AA876)),
-            const SizedBox(width: 10),
-            _metricCard(_peso(data.avgPrice), 'Avg. Price', Icons.sell_outlined, const Color(0xFF2196F3)),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            _metricCard(data.topCategory, 'Top Category', Icons.category_outlined, const Color(0xFFFFB300)),
-            const SizedBox(width: 10),
-            _metricCard(
-                data.rating.hasReviews ? '${data.rating.average.toStringAsFixed(1)} (${data.rating.count})' : 'No reviews',
-                'Avg. Rating', Icons.star_outline_rounded, const Color(0xFF1D9E75)),
-          ],
-        ),
-        const SizedBox(height: 18),
-
-        // ── Sales graphs ──
-        const Text('Sales Graphs',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF1A2E22))),
-        const SizedBox(height: 10),
-        _MonthlyBarChart(data: data.monthlyListings),
-        if (data.categoryCounts.isNotEmpty) ...[
+          Row(
+            children: [
+              _metricCard(_peso(data.inventoryValue), 'Inventory Value',
+                  Icons.account_balance_wallet_outlined,
+                  const Color(0xFF3AA876)),
+              const SizedBox(width: 10),
+              _metricCard(_peso(data.avgPrice), 'Avg. Price',
+                  Icons.sell_outlined, const Color(0xFF2196F3)),
+            ],
+          ),
           const SizedBox(height: 10),
-          _CategoryBars(data: data.categoryCounts),
-        ],
-
-        if (isSuper) ...[
-          const SizedBox(height: 16),
+          Row(
+            children: [
+              _metricCard(data.topCategory, 'Top Category',
+                  Icons.category_outlined, const Color(0xFFFFB300)),
+              const SizedBox(width: 10),
+              _metricCard(
+                  data.marketAvgPrice > 0 ? _peso(data.marketAvgPrice) : '—',
+                  'Market Avg. Price',
+                  Icons.storefront_outlined,
+                  const Color(0xFFFFB300)),
+            ],
+          ),
+          if (data.marketAvgPrice > 0 && data.avgPrice > 0) ...[
+            const SizedBox(height: 10),
+            _PricingInsight(data: data),
+          ],
+          const SizedBox(height: 18),
+          const Text('Sales Graphs',
+              style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF1A2E22))),
+          const SizedBox(height: 10),
+          _MonthlyBarChart(data: data.monthlyListings),
+          if (data.categoryCounts.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            _CategoryBars(data: data.categoryCounts),
+          ],
+          if (entitlements.hasPriorityPlacement) ...[
+            const SizedBox(height: 16),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: entitlements.hasTopPlacement
+                      ? const [Color(0xFF8E5BE8), Color(0xFF6A3FD1)]
+                      : const [Color(0xFF1D9E75), Color(0xFF3AA876)],
+                ),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    entitlements.hasTopPlacement
+                        ? Icons.workspace_premium_rounded
+                        : Icons.trending_up_rounded,
+                    color: Colors.white,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          entitlements.hasTopPlacement
+                              ? 'Top Listing Placement Active'
+                              : 'Priority Listing Placement Active',
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13),
+                        ),
+                        Text(
+                          entitlements.hasTopPlacement
+                              ? 'Your listings get top placement and homepage banner visibility.'
+                              : 'Your listings appear ahead of standard sellers in browse feeds.',
+                          style: const TextStyle(
+                              color: Colors.white70, fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ] else ...[
+          const SizedBox(height: 14),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF8E5BE8), Color(0xFF6A3FD1)],
-              ),
-              borderRadius: BorderRadius.circular(14),
+              color: const Color(0xFFE8F8F1),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFBFE8D6)),
             ),
-            child: const Row(
-              children: [
-                Icon(Icons.workspace_premium_rounded, color: Colors.white, size: 22),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Priority Listing Active',
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
-                      Text('Your listings appear above Premium sellers',
-                          style: TextStyle(color: Colors.white70, fontSize: 11)),
-                    ],
-                  ),
-                ),
-              ],
+            child: const Text(
+              'Upgrade to Animart Pro or Animart Elite for the full analytics suite, including advanced insights and sales graphs.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF1A2E22)),
             ),
           ),
         ],
       ],
     );
   }
-
 }
 
 /// A single tinted metric card, sized to share a Row with its siblings.
@@ -639,17 +780,16 @@ Widget _metricCard(String value, String label, IconData icon, Color c) {
           Text(value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: c)),
+              style: TextStyle(
+                  fontSize: 18, fontWeight: FontWeight.bold, color: c)),
           const SizedBox(height: 2),
-          Text(label, style: const TextStyle(fontSize: 11, color: Colors.black54)),
+          Text(label,
+              style: const TextStyle(fontSize: 11, color: Colors.black54)),
         ],
       ),
     ),
   );
 }
-
-/// One-line pricing intelligence: how the seller's average asking price in
-/// their top category compares to the marketplace-wide average.
 class _PricingInsight extends StatelessWidget {
   final SellerAnalytics data;
   const _PricingInsight({required this.data});
@@ -668,12 +808,12 @@ class _PricingInsight extends StatelessWidget {
       color = const Color(0xFF3AA876);
     } else if (diff < 0) {
       message =
-          'Your average price is ${diff.abs().round()}% below the market for ${data.topCategory} — room to price up.';
+          'Your average price is ${diff.abs().round()}% below the market for ${data.topCategory} â€” room to price up.';
       icon = Icons.trending_down_rounded;
       color = const Color(0xFF2196F3);
     } else {
       message =
-          'Your average price is ${diff.round()}% above the market for ${data.topCategory} — buyers may find cheaper options.';
+          'Your average price is ${diff.round()}% above the market for ${data.topCategory} â€” buyers may find cheaper options.';
       icon = Icons.trending_up_rounded;
       color = const Color(0xFFFFB300);
     }
@@ -835,7 +975,7 @@ class _CategoryBars extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF1A2E22))),
             ),
-            Text('$count · ${(fraction * 100).round()}%',
+            Text('$count Â· ${(fraction * 100).round()}%',
                 style: const TextStyle(fontSize: 10, color: Colors.black45)),
           ],
         ),

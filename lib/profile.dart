@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image_cropper/image_cropper.dart';
@@ -41,7 +41,7 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   int _selectedIndex = 3;
 
-  // ── Signed-in user data (loaded from the `users` table) ───────────────────
+  // â”€â”€ Signed-in user data (loaded from the `users` table) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   bool _loadingProfile = true;
   String _name = '';
   String _email = '';
@@ -61,12 +61,10 @@ class _ProfilePageState extends State<ProfilePage> {
   String _viber = '';
   String _contactEmail = '';
   String _facebook = '';
-  // App-facing name of the user's active subscription plan (from the
-  // `subscriptions` table managed by the admin website). 'Free' by default.
-  String _planName = 'Free';
-
-  // Whether that plan is billed yearly (drives the plans page's buttons).
-  bool _planIsYearly = false;
+  // Active, admin-approved subscription resolved from `subscriptions`.
+  // `None` means the user has no usable subscription benefits.
+  String _planName = 'None';
+  PlanEntitlements _planEntitlements = PlanEntitlements.none;
   String _memberSince = '';
   String _avatarUrl = '';
   bool _isSeller = false;
@@ -74,7 +72,7 @@ class _ProfilePageState extends State<ProfilePage> {
   int _trustScore = 0;
   SellerRating _reviewRating = SellerRating.empty;
 
-  // ── Listings owned by the signed-in user (from the `listings` table) ──────
+  // â”€â”€ Listings owned by the signed-in user (from the `listings` table) â”€â”€â”€â”€â”€â”€
   List<Map<String, dynamic>> _myListings = [];
   bool _loadingListings = true;
 
@@ -163,7 +161,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final text = value == value.roundToDouble()
         ? value.toInt().toString()
         : value.toString();
-    return '₱$text';
+    return 'â‚±$text';
   }
 
   void _openAllListings() {
@@ -175,7 +173,7 @@ class _ProfilePageState extends State<ProfilePage> {
         builder: (_) => UserListingsPage(userId: user.id, userName: _name),
       ),
       // Listings may have been deleted/disabled there, so refresh on return.
-      // This keeps the "Seller" indicator in sync — it disappears once the
+      // This keeps the "Seller" indicator in sync â€” it disappears once the
       // user has no listings left.
     ).then((_) => _loadMyListings());
   }
@@ -246,20 +244,20 @@ class _ProfilePageState extends State<ProfilePage> {
       });
 
       // A non-seller was sent here to register before they can post a
-      // listing — open the Become a Seller form for them right away.
+      // listing â€” open the Become a Seller form for them right away.
       if (widget.openBecomeSeller && !_isSeller && mounted) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _showBecomeSeller();
         });
       }
 
-      // Resolve the active subscription plan (Free / Premium / Super Premium)
-      // and its billing cycle from the admin-managed `subscriptions` table.
+      // Resolve the active, admin-approved subscription and its entitlements.
       final plan = await SubscriptionService.activePlan();
+      final entitlements = await SubscriptionService.activeEntitlements();
       if (mounted) {
         setState(() {
           _planName = plan.label;
-          _planIsYearly = plan.isYearly;
+          _planEntitlements = entitlements;
         });
       }
     } catch (e) {
@@ -288,24 +286,24 @@ class _ProfilePageState extends State<ProfilePage> {
 
   String get _initial => _name.trim().isNotEmpty ? _name.trim()[0].toUpperCase() : 'U';
 
-  /// Whether the user has published at least one listing — drives the "Seller"
+  /// Whether the user has published at least one listing â€” drives the "Seller"
   /// label shown under their name.
   bool get _hasListings => _myListings.isNotEmpty;
 
-  /// Whether the active subscription is a paid tier (Premium / Super Premium).
-  /// Only these tiers earn the "Verified Seller" badge.
-  bool get _isPremiumTier =>
-      _planName == 'Premium' || _planName == 'Super Premium';
+  /// Active, admin-approved plan benefits currently available to the user.
+  bool get _hasActiveSubscription => _planEntitlements.isActive;
 
-  /// Whether the active subscription is the top tier. Sales analytics is a
-  /// Super Premium exclusive.
-  bool get _isSuperTier => _planName == 'Super Premium';
+  /// Verified seller badge: Essential, Pro, and Elite (active/approved only).
+  bool get _isVerifiedSeller => _isSeller && _planEntitlements.verifiedBadge;
 
-  /// A free, non-seller account has nothing to show for Sales / Trust Score /
-  /// received reviews yet — so those stats are hidden and the plan is centered.
-  bool get _minimalStats => !_isSeller && !_isPremiumTier;
+  /// Super Premium badge: Elite (active/approved only).
+  bool get _isSuperPremiumSeller =>
+      _isSeller && _planEntitlements.superPremiumBadge;
 
-  // ── Bottom Nav ────────────────────────────────────────────────────────────
+  /// Hide sales/trust/review stats for non-sellers without an active plan.
+  bool get _minimalStats => !_isSeller && !_hasActiveSubscription;
+
+  // â”€â”€ Bottom Nav â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   void _onTabTapped(int index) {
     if (index == _selectedIndex) return;
     switch (index) {
@@ -335,7 +333,7 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  // ── Log Out ───────────────────────────────────────────────────────────────
+  // â”€â”€ Log Out â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   void _showLogoutDialog() {
     showDialog(
       context: context,
@@ -380,7 +378,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // ── Delete Account ────────────────────────────────────────────────────────
+  // â”€â”€ Delete Account â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   /// Permanent account deletion (App Store requirement). Type-to-confirm so
   /// it can't be triggered by an accidental double tap; the server RPC
   /// refuses while a reserved deal is in progress.
@@ -402,7 +400,7 @@ class _ProfilePageState extends State<ProfilePage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'This permanently deletes your account — your profile, '
+                'This permanently deletes your account â€” your profile, '
                 'listings, offers, deals, reviews and favorites. This cannot '
                 'be undone.\n\nType DELETE to confirm.',
                 style: TextStyle(fontSize: 13, color: Color(0xFF6B8578)),
@@ -486,7 +484,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // ── Edit Profile ──────────────────────────────────────────────────────────
+  // â”€â”€ Edit Profile â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // Opens a full-screen edit page (list-row layout) for the profile fields.
   Future<void> _showEditProfile() async {
     final saved = await Navigator.push<bool>(
@@ -630,7 +628,7 @@ class _ProfilePageState extends State<ProfilePage> {
   /// The optional contact channels are only written when non-null (Shop
   /// Settings passes them; Become a Seller doesn't, so it can't wipe values
   /// a seller already saved). A non-null empty string clears the channel.
-  /// None of them are required — buyers always reach a seller through the
+  /// None of them are required â€” buyers always reach a seller through the
   /// in-app chat.
   Future<String?> _saveSellerDetails({
     required String businessName,
@@ -717,7 +715,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // ── Customer Service ──────────────────────────────────────────────────────
+  // â”€â”€ Customer Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Future<void> _showCustomerService() async {
     // Contact details are configured by the super admin in app_settings
     // (support_phone / support_email); a row is hidden until its value is
@@ -810,8 +808,21 @@ class _ProfilePageState extends State<ProfilePage> {
                 color: const Color(0xFFFFB300),
                 actionLabel: 'Open',
                 actionIcon: Icons.arrow_forward_rounded,
-                onTap: () {
+                onTap: () async {
                   Navigator.pop(ctx);
+                  final entitlements =
+                      await SubscriptionService.activeEntitlements();
+                  if (!context.mounted) return;
+                  if (!entitlements.chatSupport) {
+                    showTopMessage(
+                      context,
+                      entitlements.isActive
+                          ? 'Chat support is not included in your current plan. Upgrade to Animart Essential, Pro, or Elite.'
+                          : 'Chat support requires an active, admin-approved subscription (Essential, Pro, or Elite).',
+                      isError: true,
+                    );
+                    return;
+                  }
                   Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const SupportChatPage()),
@@ -953,9 +964,9 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // ── Rate Us ───────────────────────────────────────────────────────────────
+  // â”€â”€ Rate Us â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-  /// Persists the user's app rating to `app_reviews` (one row per user —
+  /// Persists the user's app rating to `app_reviews` (one row per user â€”
   /// re-submitting updates it). The admin website's Reviews page reads this
   /// table. Returns true on success.
   Future<bool> _submitAppRating(int rating, String comment) async {
@@ -1061,7 +1072,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             if (!ctx.mounted) return;
                             if (ok) {
                               Navigator.pop(ctx);
-                              _showMessage('Thanks for your rating! ⭐',
+                              _showMessage('Thanks for your rating! â­',
                                   const Color(0xFFFFB300));
                             } else {
                               setLocal(() => submitting = false);
@@ -1096,18 +1107,25 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // ── Premium Subscription page ─────────────────────────────────────────────
+  // â”€â”€ Premium Subscription page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-  void _openPlansPage() {
-    Navigator.push(
+  Future<void> _openPlansPage() async {
+    await Navigator.push(
       context,
       MaterialPageRoute(
-          builder: (_) => PremiumSubscriptionPage(
-              currentPlan: _planName, currentPlanIsYearly: _planIsYearly)),
+        builder: (_) => PremiumSubscriptionPage(currentPlanLabel: _planName),
+      ),
     );
+    final plan = await SubscriptionService.activePlan();
+    final entitlements = await SubscriptionService.activeEntitlements();
+    if (!mounted) return;
+    setState(() {
+      _planName = plan.label;
+      _planEntitlements = entitlements;
+    });
   }
 
-  // ── Become a Seller ────────────────────────────────────────────────────────
+  // â”€â”€ Become a Seller â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   /// Normalizes the optional Facebook contact link. Blank means "not
   /// provided" (stored as null so the profile hides the button). Accepts a
   /// full URL, "facebook.com/name", "fb.com/name", or a bare page/username,
@@ -1329,7 +1347,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               '$error',
                               Colors.redAccent);
                         } else {
-                          _showMessage('🎉 You are now a Seller! Welcome aboard.',
+                          _showMessage('ðŸŽ‰ You are now a Seller! Welcome aboard.',
                               const Color(0xFF3AA876));
                         }
                       },
@@ -1354,7 +1372,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // ── Seller Dashboard (after becoming seller) ───────────────────────────────
+  // â”€â”€ Seller Dashboard (after becoming seller) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   void _showSellerDashboard() {
     // Re-check for new offers so the "Offers" action's red dot is current.
     _refreshOffersBadge();
@@ -1405,7 +1423,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         const SizedBox(width: 12),
                         _dashStat('$_salesCount', 'Sales', const Color(0xFF2196F3)),
                         const SizedBox(width: 12),
-                        _dashStat('₱0', 'Earnings', const Color(0xFFFFB300)),
+                        _dashStat('â‚±0', 'Earnings', const Color(0xFFFFB300)),
                       ],
                     ),
                     const SizedBox(height: 16),
@@ -1424,13 +1442,18 @@ class _ProfilePageState extends State<ProfilePage> {
                       Navigator.pop(ctx);
                       _openSeller(initialTab: 0);
                     }),
-                    if (_isSuperTier) ...[
+                    if (_planEntitlements.hasBasicAnalytics) ...[
                       const SizedBox(height: 8),
-                      // Sales analytics page — a Super Premium exclusive.
-                      _dashAction(Icons.insights_rounded, 'View Analytics', 'Your sales & advanced metrics', const Color(0xFF8E5BE8),
+                      _dashAction(
+                          Icons.insights_rounded,
+                          'View Analytics',
+                          _planEntitlements.hasFullAnalytics
+                              ? 'Your full analytics suite'
+                              : 'Your basic analytics report',
+                          const Color(0xFF8E5BE8),
                           onTap: () {
                         Navigator.pop(ctx);
-                        showSellerAnalytics(context, _planName);
+                        showSellerAnalytics(context);
                       }),
                     ],
                     const SizedBox(height: 8),
@@ -1485,7 +1508,7 @@ class _ProfilePageState extends State<ProfilePage> {
     if (mounted) _loadMyListings();
   }
 
-  /// Shop Settings — edit and persist the seller's shop details.
+  /// Shop Settings â€” edit and persist the seller's shop details.
   void _showShopSettings() {
     final shopNameCtrl = TextEditingController(text: _businessName);
     final shopDescCtrl = TextEditingController(text: _shopDescription);
@@ -1623,7 +1646,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                   const SizedBox(height: 18),
 
-                  // Optional contact channels — same set as the Edit Profile
+                  // Optional contact channels â€” same set as the Edit Profile
                   // screen; blank hides the button on the seller profile.
                   const Text('Contact options (optional)',
                       style: TextStyle(
@@ -1788,7 +1811,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // ── Top message helper ────────────────────────────────────────────────────
+  // â”€â”€ Top message helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   void _showMessage(String msg, Color color) {
     showTopMessage(
       context,
@@ -1806,7 +1829,7 @@ class _ProfilePageState extends State<ProfilePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Header ──────────────────────────────────────────────
+            // â”€â”€ Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             Container(
               width: double.infinity,
               padding: const EdgeInsets.only(top: 44, bottom: 16, left: 16, right: 16),
@@ -1891,7 +1914,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Flexible(
-                                    child: Text(_loadingProfile ? 'Loading…' : _name,
+                                    child: Text(_loadingProfile ? 'Loadingâ€¦' : _name,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
                                             fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
@@ -1901,16 +1924,14 @@ class _ProfilePageState extends State<ProfilePage> {
                                 ],
                               ),
                             ),
-                            if (_isSeller && _isPremiumTier) ...[
+                            if (_isSeller && (_isVerifiedSeller || _isSuperPremiumSeller)) ...[
                               const SizedBox(height: 5),
                               Wrap(
                                 spacing: 6,
                                 runSpacing: 4,
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  // "Verified Seller" is only for sellers on a
-                                  // paid tier (Premium / Super Premium).
-                                  if (_isSeller && _isPremiumTier)
+                                  if (_isVerifiedSeller)
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                       decoration: BoxDecoration(
@@ -1918,6 +1939,16 @@ class _ProfilePageState extends State<ProfilePage> {
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: const Text('Verified Seller',
+                                          style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold)),
+                                    ),
+                                  if (_isSuperPremiumSeller)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF7C3AED),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: const Text('Super Premium',
                                           style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold)),
                                     ),
                                 ],
@@ -1934,7 +1965,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
             const SizedBox(height: 16),
 
-            // ── Become a Seller Banner ──────────────────────────────
+            // â”€â”€ Become a Seller Banner â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: GestureDetector(
@@ -1995,7 +2026,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
             const SizedBox(height: 16),
 
-            // ── Premium Plan Action (relocated just above Account Stats) ──
+            // â”€â”€ Premium Plan Action (relocated just above Account Stats) â”€â”€
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: _premiumSubscriptionButton(),
@@ -2003,7 +2034,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
             const SizedBox(height: 16),
 
-            // ── Account Stats ───────────────────────────────────────
+            // â”€â”€ Account Stats â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Container(
@@ -2028,14 +2059,17 @@ class _ProfilePageState extends State<ProfilePage> {
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       child: Row(
                         children: [
-                          // Paid tiers also show how they're billed.
                           _statItem(
-                              _planName,
-                              _isPremiumTier
-                                  ? (_planIsYearly
-                                      ? 'Yearly Plan'
-                                      : 'Monthly Plan')
-                                  : 'Plan'),
+                              _hasActiveSubscription ? _planName : 'No Plan',
+                              _hasActiveSubscription
+                                  ? (_planEntitlements.durationDays >= 365
+                                      ? 'Yearly Subscription'
+                                      : _planEntitlements.durationDays >= 30
+                                          ? 'Monthly Subscription'
+                                          : _planEntitlements.durationDays >= 7
+                                              ? 'Weekly Subscription'
+                                              : 'Subscription')
+                                  : 'Choose a plan'),
                           // Sales / Trust Score only mean something for sellers.
                           // A free, non-seller account centers the plan instead.
                           if (!_minimalStats) ...[
@@ -2047,8 +2081,8 @@ class _ProfilePageState extends State<ProfilePage> {
                         ],
                       ),
                     ),
-                    // ── My Reviews (rating received as a seller) ─────────
-                    // Hidden for free, non-seller accounts — they can't have
+                    // â”€â”€ My Reviews (rating received as a seller) â”€â”€â”€â”€â”€â”€â”€â”€â”€
+                    // Hidden for free, non-seller accounts â€” they can't have
                     // received reviews yet, so "No reviews yet" is just noise.
                     if (!_minimalStats) ...[
                       const Divider(height: 1, thickness: 0.5),
@@ -2065,7 +2099,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               Expanded(
                                 child: Text(
                                   _reviewRating.hasReviews
-                                      ? '${_reviewRating.average.toStringAsFixed(1)} · ${_reviewRating.count} review${_reviewRating.count == 1 ? '' : 's'}'
+                                      ? '${_reviewRating.average.toStringAsFixed(1)} Â· ${_reviewRating.count} review${_reviewRating.count == 1 ? '' : 's'}'
                                       : 'No reviews yet',
                                   style: const TextStyle(
                                       fontSize: 13,
@@ -2086,7 +2120,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                     ],
                     const Divider(height: 1, thickness: 0.5),
-                    // ── My Offers (offers made as a buyer + deal states) ─
+                    // â”€â”€ My Offers (offers made as a buyer + deal states) â”€
                     InkWell(
                       onTap: () => Navigator.push(
                         context,
@@ -2122,7 +2156,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                     ),
                     const Divider(height: 1, thickness: 0.5),
-                    // ── Blocked Sellers (view + unblock) ─────────────────
+                    // â”€â”€ Blocked Sellers (view + unblock) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
                     InkWell(
                       onTap: () => Navigator.push(
                         context,
@@ -2164,7 +2198,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
             const SizedBox(height: 16),
 
-            // ── Details (relocated just below Account Stats) ────────
+            // â”€â”€ Details (relocated just below Account Stats) â”€â”€â”€â”€â”€â”€â”€â”€
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Container(
@@ -2198,7 +2232,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       const SizedBox(height: 8),
                       _infoRow(Icons.calendar_month_outlined, _memberSince),
                     ],
-                    // ── Shop details (shown once the user is a seller) ──
+                    // â”€â”€ Shop details (shown once the user is a seller) â”€â”€
                     if (_isSeller) ...[
                       const SizedBox(height: 14),
                       const Divider(height: 1, thickness: 0.5),
@@ -2225,7 +2259,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
             const SizedBox(height: 16),
 
-            // ── My Listings ─────────────────────────────────────────
+            // â”€â”€ My Listings â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Column(
@@ -2284,7 +2318,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
             const SizedBox(height: 16),
 
-            // ── Customer Service & Rate Us ───────────────────────────
+            // â”€â”€ Customer Service & Rate Us â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
@@ -2312,7 +2346,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
             const SizedBox(height: 12),
 
-            // ── Log Out ──────────────────────────────────────────────
+            // â”€â”€ Log Out â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: SizedBox(
@@ -2335,7 +2369,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
             const SizedBox(height: 8),
 
-            // ── Delete Account ───────────────────────────────────────
+            // â”€â”€ Delete Account â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             Center(
               child: TextButton.icon(
                 onPressed: _showDeleteAccountDialog,
@@ -2354,7 +2388,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       ),
 
-      // ── Bottom Nav ─────────────────────────────────────────────────
+      // â”€â”€ Bottom Nav â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
       // Shared bar + zero-length route transitions (see instantRoute), so it
       // stays visually fixed instead of sliding in with each tab.
       bottomNavigationBar: AppBottomNav(
@@ -2365,7 +2399,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // ── Helper Widgets ──────────────────────────────────────────────────────
+  // â”€â”€ Helper Widgets â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Widget _infoRow(IconData icon, String text) {
     return Row(
       children: [
@@ -2413,7 +2447,7 @@ class _ProfilePageState extends State<ProfilePage> {
             builder: (_) => ProductDetailPage(
               name: title,
               price: price,
-              image: imageUrl.isNotEmpty ? imageUrl : 'images/chicken.png',
+              image: imageUrl.isNotEmpty ? imageUrl : 'images/animartLOGO.png',
               images: (row['image_urls'] as List?)
                       ?.map((e) => '$e')
                       .where((e) => e.trim().isNotEmpty)
@@ -2502,9 +2536,15 @@ class _ProfilePageState extends State<ProfilePage> {
     Widget placeholder() => Container(
           width: double.infinity, height: 140,
           color: const Color(0xFFE8F8F1),
-          child: const Icon(Icons.image_not_supported_outlined, color: Colors.black26, size: 40),
+          alignment: Alignment.center,
+          child: Image.asset(
+            'images/animartLOGO.png',
+            width: 44,
+            height: 44,
+            fit: BoxFit.contain,
+          ),
         );
-    if (path.isEmpty) return placeholder();
+    if (path.trim().isEmpty) return placeholder();
     return path.startsWith('http')
         ? Image.network(path,
             width: double.infinity, height: 140, fit: BoxFit.cover,
@@ -2514,21 +2554,25 @@ class _ProfilePageState extends State<ProfilePage> {
             errorBuilder: (_, __, ___) => placeholder());
   }
 
-  // ── Premium Subscription button (navigates to the plans page) ─────────────
+  // â”€â”€ Premium Subscription button (navigates to the plans page) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   Widget _premiumSubscriptionButton() {
-    // The label follows the active plan: Premium members are nudged to
-    // upgrade, Super Premium members just review their subscription.
     final String title;
     final String subtitle;
-    if (_isSuperTier) {
+    if (_planEntitlements.superPremiumBadge) {
       title = 'View Subscription';
-      subtitle = "You're on Super Premium — view your plan";
-    } else if (_isPremiumTier) {
-      title = 'Upgrade to Super Premium';
-      subtitle = 'Maximum visibility & control — view plans';
+      subtitle = "You're on Animart Elite â€” view your plan";
+    } else if (_planName == 'Animart Pro') {
+      title = 'Upgrade Plan';
+      subtitle = 'Go Elite for top placement and homepage banner';
+    } else if (_planName == 'Animart Essential') {
+      title = 'Upgrade Plan';
+      subtitle = 'Unlock more listings and full analytics';
+    } else if (_planName == 'Animart Basic') {
+      title = 'Upgrade Plan';
+      subtitle = 'Get more listings, badges, and seller tools';
     } else {
-      title = 'Premium Subscription';
-      subtitle = 'Unlock more features — view plans';
+      title = 'Choose a Plan';
+      subtitle = 'Activate a subscription to unlock seller features';
     }
     return Material(
       color: Colors.transparent,
@@ -2622,7 +2666,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 }
 
-// ── Benefit Row widget ────────────────────────────────────────────────────────
+// â”€â”€ Benefit Row widget â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 class _BenefitRow extends StatelessWidget {
   final IconData icon;
   final String text;
@@ -2640,1536 +2684,725 @@ class _BenefitRow extends StatelessWidget {
   }
 }
 
-// ── Premium Subscription page ──────────────────────────────────────────────
-/// Full-screen plan-selection page reached from the profile's
-/// "Premium Subscription" button (and from the dashboard's plan popup).
-/// Paid plans use the pay-first flow: pay via GCash, attach the receipt,
-/// and only then is the request submitted for admin approval.
+// â”€â”€ Premium Subscription page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+/// Full-screen plan-selection and subscription request page.
+/// Plans and benefits are driven by [SubscriptionService] entitlements.
+/// All plan requests require payment proof/reference and admin approval.
 class PremiumSubscriptionPage extends StatefulWidget {
-  /// App-facing label of the user's active plan ('Free' / 'Premium' /
-  /// 'Super Premium'); decides which plan buttons are shown, disabled or
-  /// relabelled ("Current Plan" / "Upgrade Plan").
-  final String currentPlan;
-
-  /// Whether the active plan is already billed yearly — if so, the Yearly
-  /// toggle no longer offers "Upgrade to Yearly Plan" on that plan's card.
-  final bool currentPlanIsYearly;
-
-  const PremiumSubscriptionPage(
-      {super.key, this.currentPlan = 'Free', this.currentPlanIsYearly = false});
+  final String currentPlanLabel;
+  const PremiumSubscriptionPage({super.key, this.currentPlanLabel = 'None'});
 
   @override
-  State<PremiumSubscriptionPage> createState() =>
-      _PremiumSubscriptionPageState();
+  State<PremiumSubscriptionPage> createState() => _PremiumSubscriptionPageState();
 }
 
 class _PremiumSubscriptionPageState extends State<PremiumSubscriptionPage> {
-  // Brand palette (matches the rest of the app).
   static const Color _green = Color(0xFF1D9E75);
   static const Color _greenMid = Color(0xFF3AA876);
   static const Color _dark = Color(0xFF1A2E22);
-  static const Color _muted = Color(0xFF7C8B83);
 
-  bool _yearly = false;
-  String _selectedPlan = 'premium';
-
-  /// Whether the user has a request awaiting admin approval — shows the
-  /// pending banner so they know the next step.
-  bool _hasPendingRequest = false;
-
-  /// Active GCash accounts + instructions the super admin configured.
+  bool _loading = true;
+  PlanEntitlements _entitlements = PlanEntitlements.none;
+  Map<String, PlanPricing> _prices = const {};
   PaymentDetails _payment = const PaymentDetails();
-
-  /// Amount due for the pending request (its stored price), for the sheet.
-  double? _pendingAmount;
-
-  /// Storage path of the receipt attached to the pending request; null for
-  /// legacy requests submitted before receipts were required.
-  String? _pendingReceiptPath;
-
-  /// GCash reference number submitted with the pending request ('' when the
-  /// request predates the field).
-  String _pendingReferenceNumber = '';
-
-  /// Free-tier benefit list; the active-listing cap comes from the `prices`
-  /// row's `listing_capacity` column.
-  static List<_Benefit> _freeBenefits(int capacity) => [
-        _Benefit('Up to $capacity active listings'),
-        const _Benefit('Email support'),
-        const _Benefit('Verified seller badge', included: false),
-        const _Benefit('Standard analytics dashboard', included: false),
-        const _Benefit('Priority listing placement', included: false),
-        const _Benefit('Featured on homepage', included: false),
-      ];
-
-  // Fallbacks (shown until the `prices` rows load, or if loading fails).
-  // Benefit lists mirror the admin website's plan cards.
-  List<_PlanData> _plans = [
-    _PlanData(
-      id: 'free',
-      label: 'Free',
-      tagline: 'For new sellers starting out',
-      icon: Icons.person_outline,
-      monthly: 0,
-      benefits: _freeBenefits(2),
-    ),
-    const _PlanData(
-      id: 'premium',
-      label: 'Premium',
-      tagline: 'For serious livestock traders',
-      icon: Icons.star_rounded,
-      monthly: 699,
-      popular: true,
-      benefits: [
-        _Benefit('Unlimited active listings'),
-        _Benefit('Verified seller badge'),
-        _Benefit('Basic analytics report'),
-        _Benefit('Priority listing placement'),
-        _Benefit('Chat support'),
-      ],
-    ),
-    const _PlanData(
-      id: 'superpremium',
-      label: 'Super Premium',
-      tagline: 'Maximum visibility & control',
-      icon: Icons.workspace_premium,
-      monthly: 1299,
-      benefits: [
-        _Benefit('Unlimited active listings'),
-        _Benefit('Verified + Super Premium badge'),
-        _Benefit('Full analytics suite'),
-        _Benefit('Top listing placement'),
-        _Benefit('Featured on homepage banner'),
-        _Benefit('Chat support'),
-      ],
-    ),
-  ];
+  Map<String, dynamic>? _latestSubscription;
+  String? _selectedPlanId;
+  final _referenceController = TextEditingController();
+  XFile? _receiptFile;
+  Uint8List? _receiptBytes;
+  bool _submitting = false;
 
   @override
   void initState() {
     super.initState();
-    _loadPrices();
-    _loadPaymentState();
+    _load();
   }
 
-  /// Loads the GCash payment details and whether a request is already
-  /// pending (plus its amount), so the page can tell the user how to pay.
-  Future<void> _loadPaymentState() async {
+  @override
+  void dispose() {
+    _referenceController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() => _loading = true);
     final results = await Future.wait([
-      SubscriptionService.currentSubscription(),
+      SubscriptionService.activeEntitlements(),
+      SubscriptionService.fetchPricing(),
       SubscriptionService.fetchPaymentDetails(),
+      SubscriptionService.currentSubscription(),
     ]);
     if (!mounted) return;
-    final sub = results[0] as Map<String, dynamic>?;
-    final pending = sub != null && '${sub['status']}' == 'pending';
+    final entitlements = results[0] as PlanEntitlements;
     setState(() {
-      _hasPendingRequest = pending;
-      _pendingAmount = pending ? (sub['price'] as num?)?.toDouble() : null;
-      _pendingReceiptPath = pending
-          ? ((sub['receipt_url'] as String?)?.trim().isNotEmpty == true
-              ? (sub['receipt_url'] as String).trim()
-              : null)
-          : null;
-      _pendingReferenceNumber =
-          pending ? ((sub['reference_number'] as String?)?.trim() ?? '') : '';
-      _payment = results[1] as PaymentDetails;
+      _entitlements = entitlements;
+      _prices = (results[1] as Map<String, PlanPricing>?) ?? const {};
+      _payment = (results[2] as PaymentDetails?) ?? const PaymentDetails();
+      _latestSubscription = results[3] as Map<String, dynamic>?;
+      _selectedPlanId ??= entitlements.isActive
+          ? entitlements.planId
+          : SubscriptionService.plans.first.id;
+      _loading = false;
     });
   }
 
-  bool get _hasPaymentInfo =>
-      _payment.hasGcash || _payment.instructions.isNotEmpty;
+  bool get _hasPendingRequest =>
+      (_latestSubscription?['status'] as String?) == 'pending';
 
-  /// Opens the "Pay with GCash" sheet.
-  ///
-  /// With [checkoutPlan] this is the pay-first checkout for that plan: the
-  /// user sees every GCash account and the amount due, pays outside the app,
-  /// MUST attach their receipt screenshot, and only then is the request
-  /// submitted (no receipt → no request). Without it, the sheet re-opens in
-  /// read-only mode from the pending banner, showing the same payment info
-  /// plus the already-submitted receipt.
-  Future<void> _showPaymentSheet(
-      {double? amount, _PlanData? checkoutPlan}) async {
-    if (!_hasPaymentInfo) return;
+  String get _pendingPlanLabel =>
+      (_latestSubscription?['plan'] as String?)?.trim() ?? '';
 
-    final submittedPath = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _GcashPaymentSheet(
-        payment: _payment,
-        amount: amount ?? _pendingAmount,
-        plan: checkoutPlan == null
-            ? null
-            : SubscriptionService.planById(checkoutPlan.id),
-        yearly: _yearly,
-        monthlyPrice: checkoutPlan?.effectiveMonthly,
-        receiptPath: _pendingReceiptPath,
-        referenceNumber: _pendingReferenceNumber,
-      ),
-    );
-    if (!mounted || submittedPath == null) return;
+  AppPlan? get _selectedPlan => _selectedPlanId == null
+      ? null
+      : SubscriptionService.planById(_selectedPlanId!);
 
-    // Checkout submitted successfully — reflect the new pending request.
-    setState(() {
-      _hasPendingRequest = true;
-      _pendingAmount = amount;
-      _pendingReceiptPath = submittedPath;
-    });
-    // Re-fetch the pending row so the reference number (and anything else
-    // stored with it) shows on the info sheet.
-    _loadPaymentState();
-    showTopMessage(
-      context,
-      'Receipt received — your request is pending admin approval.',
-      isError: false,
-    );
+  String _planPriceLabel(AppPlan plan) {
+    final pricing = _prices[plan.id];
+    final base = pricing?.price ?? plan.price.toDouble();
+    final effective = pricing?.effectivePrice ?? plan.price.toDouble();
+    final amount = effective <= 0 ? 0 : effective.round();
+    if (amount == 0) {
+      return 'Free for ${plan.durationLabel}';
+    }
+    final suffix = plan.billingCycle == 'weekly'
+        ? 'week'
+        : plan.billingCycle == 'yearly'
+            ? 'year'
+            : 'month';
+    final discounted = pricing?.discounted == true && base > effective;
+    if (discounted) {
+      return '₱$amount / $suffix (was ₱${base.round()})';
+    }
+    return '₱$amount / $suffix';
   }
 
-  /// Overrides price / tagline / POPULAR ribbon / free-tier listing capacity
-  /// with the live `prices` rows the admin website manages.
-  Future<void> _loadPrices() async {
+  String _planCapacityLabel(AppPlan plan) {
+    final pricing = _prices[plan.id];
+    final cap = pricing?.listingCapacity ?? plan.maxActiveListings;
+    if (cap == null) return 'Unlimited active listings';
+    return 'Up to $cap active listings';
+  }
+
+  Future<void> _pickReceipt() async {
     try {
-      final rows = await supabase
-          .from('prices')
-          .select(
-              'plan, tagline, price, discount_percent, promo_label, promo_active, promo_deadline, is_popular, listing_capacity')
-          .order('sort_order');
-      if (!mounted || rows.isEmpty) return;
-
-      const idByPlan = {
-        'Free': 'free',
-        'Premium': 'premium',
-        'Super Premium': 'superpremium',
-      };
-      final byId = <String, Map<String, dynamic>>{};
-      for (final row in rows) {
-        final id = idByPlan[(row['plan'] as String?)?.trim()];
-        if (id != null) byId[id] = row;
-      }
-
+      final picker = ImagePicker();
+      final file = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+      );
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      if (!mounted) return;
       setState(() {
-        _plans = _plans.map((plan) {
-          final row = byId[plan.id];
-          if (row == null) return plan;
-
-          final base = (row['price'] as num?)?.toDouble() ?? plan.monthly;
-          // Admin-set discount, honoured until its deadline passes.
-          final discount = (row['discount_percent'] as num?)?.toDouble() ?? 0;
-          final deadline = DateTime.tryParse('${row['promo_deadline'] ?? ''}');
-          final promoLive =
-              deadline == null || deadline.isAfter(DateTime.now());
-          final promoActive = (row['promo_active'] as bool?) ?? false;
-          final promoLabel = (row['promo_label'] as String?)?.trim();
-
-          final capacity = (row['listing_capacity'] as num?)?.toInt();
-          return plan.copyWith(
-            tagline: (row['tagline'] as String?)?.trim().isNotEmpty == true
-                ? (row['tagline'] as String).trim()
-                : null,
-            monthly: base,
-            discountPercent: promoLive ? discount : 0,
-            popular: (row['is_popular'] as bool?) ?? false,
-            promoLabel: (promoActive && promoLive && promoLabel?.isNotEmpty == true)
-                ? promoLabel
-                : null,
-            benefits: plan.id == 'free' && capacity != null
-                ? _freeBenefits(capacity)
-                : null,
-          );
-        }).toList();
+        _receiptFile = file;
+        _receiptBytes = bytes;
       });
+    } catch (_) {
+      if (!mounted) return;
+      showTopMessage(context, 'Could not select receipt image.', isError: true);
+    }
+  }
+
+  Future<void> _submitRequest() async {
+    final plan = _selectedPlan;
+    if (plan == null) return;
+    if (_hasPendingRequest) {
+      showTopMessage(
+        context,
+        'You already have a pending subscription request awaiting admin approval.',
+        isError: true,
+      );
+      return;
+    }
+    final ref = _referenceController.text.trim();
+    if (ref.isEmpty) {
+      showTopMessage(context, 'Please enter your payment/reference number.',
+          isError: true);
+      return;
+    }
+    final bytes = _receiptBytes;
+    final file = _receiptFile;
+    if (bytes == null || file == null) {
+      showTopMessage(
+          context, 'Please attach your receipt or payment proof image.',
+          isError: true);
+      return;
+    }
+
+    setState(() => _submitting = true);
+    try {
+      final filename = file.name.isNotEmpty
+          ? file.name
+          : file.path.split(RegExp(r'[\\/]')).last;
+      final receiptPath =
+          await SubscriptionService.uploadReceipt(bytes, filename);
+      final pricing = _prices[plan.id];
+      final err = await SubscriptionService.requestPlan(
+        plan,
+        receiptPath: receiptPath,
+        referenceNumber: ref,
+        effectivePrice: pricing?.effectivePrice,
+      );
+      if (!mounted) return;
+      if (err != null) {
+        showTopMessage(context, err, isError: true);
+        return;
+      }
+      _referenceController.clear();
+      setState(() {
+        _receiptFile = null;
+        _receiptBytes = null;
+      });
+      await _load();
+      if (!mounted) return;
+      showTopMessage(
+        context,
+        '${plan.label} request submitted. Features unlock after admin approval.',
+      );
+    } on ReceiptUploadException catch (e) {
+      if (!mounted) return;
+      showTopMessage(context, e.message, isError: true);
     } catch (e) {
-      debugPrint('Failed to load prices: $e'); // fall back to defaults
+      if (!mounted) return;
+      showTopMessage(
+        context,
+        friendlyError(e,
+            action: 'submit subscription request',
+            fallback: 'Could not submit your subscription request.'),
+        isError: true,
+      );
+    } finally {
+      if (mounted) setState(() => _submitting = false);
     }
   }
 
-  /// Card id ('free' | 'premium' | 'superpremium') of the user's active plan.
-  String get _currentPlanId {
-    switch (widget.currentPlan) {
-      case 'Super Premium':
-        return 'superpremium';
-      case 'Premium':
-        return 'premium';
-      default:
-        return 'free';
+  List<String> _benefitsFor(AppPlan plan) {
+    final benefits = <String>[_planCapacityLabel(plan)];
+    if (plan.verifiedBadge && plan.superPremiumBadge) {
+      benefits.add('Verified + Super Premium badge');
+    } else if (plan.verifiedBadge) {
+      benefits.add('Verified seller badge');
+    } else {
+      benefits.add('No seller badge');
     }
-  }
-
-  /// Tier order used to hide the buttons of plans below the active one.
-  static int _planRank(String id) {
-    switch (id) {
-      case 'superpremium':
-        return 2;
-      case 'premium':
-        return 1;
-      default:
-        return 0;
+    switch (plan.analyticsAccess) {
+      case AnalyticsAccess.basic:
+        benefits.add('Basic analytics report');
+        break;
+      case AnalyticsAccess.full:
+        benefits.add('Full analytics suite');
+        break;
+      case AnalyticsAccess.none:
+        benefits.add('No seller analytics');
+        break;
     }
-  }
-
-  String _peso(double value) {
-    final text = value == value.roundToDouble()
-        ? value.toInt().toString()
-        : value.toStringAsFixed(2);
-    return '₱$text';
-  }
-
-  String _priceLabel(_PlanData plan) {
-    if (plan.monthly == 0) return '₱0';
-    return _peso(_yearly ? plan.effectiveMonthly * 10 : plan.effectiveMonthly);
-  }
-
-  /// The pre-discount price, struck through next to the discounted one.
-  String _basePriceLabel(_PlanData plan) =>
-      _peso(_yearly ? plan.monthly * 10 : plan.monthly);
-
-  /// Small pill badge shown beside the plan name (POPULAR / -X% OFF / promo).
-  Widget _planChip(String text,
-      {required Color background, required Color textColor}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 9,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.5,
-          color: textColor,
-        ),
-      ),
-    );
+    switch (plan.placementTier) {
+      case PlacementTier.priority:
+        benefits.add('Priority listing placement');
+        break;
+      case PlacementTier.top:
+        benefits.add('Top listing placement');
+        break;
+      case PlacementTier.none:
+        benefits.add('Standard listing placement');
+        break;
+    }
+    benefits.add(plan.chatSupport ? 'Chat support' : 'No chat support');
+    if (plan.homepageBanner) {
+      benefits.add('Featured on homepage banner');
+    }
+    benefits.add('Admin approval required before benefits activate');
+    return benefits;
   }
 
   @override
   Widget build(BuildContext context) {
+    final selected = _selectedPlan;
     return Scaffold(
-      backgroundColor: const Color(0xFFF4FAF7),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // ── Back button (upper left) ─────────────────────────────
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 8, 0, 0),
-                child: IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back, color: _dark),
-                  tooltip: 'Back',
-                ),
-              ),
-            ),
-
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-                child: Column(
-                  children: [
-                    // ── Heading ─────────────────────────────────────
-                    const Text(
-                      'Simple pricing, no hidden fees',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: _dark,
-                        height: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      '7-day free trial. No credit card required.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, color: _muted),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    // ── Pending request: how-to-pay banner ──────────
-                    if (_hasPendingRequest) ...[
-                      GestureDetector(
-                        onTap: () => _showPaymentSheet(),
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFF8E1),
-                            borderRadius: BorderRadius.circular(14),
-                            border:
-                                Border.all(color: const Color(0xFFFDE08D)),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.hourglass_top_rounded,
-                                  color: Color(0xFFB28704), size: 20),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                        'Your request is pending admin '
-                                        'approval.',
-                                        style: TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w700,
-                                            color: Color(0xFFB28704))),
-                                    if (_hasPaymentInfo)
-                                      Text(
-                                          _pendingReceiptPath != null
-                                              ? 'We\'re verifying your '
-                                                  'payment. Tap to view your '
-                                                  'receipt.'
-                                              : 'Haven\'t paid yet? Tap to '
-                                                  'see how to pay with GCash.',
-                                          style: const TextStyle(
-                                              fontSize: 12,
-                                              color: Color(0xFF8A6D1B))),
-                                  ],
-                                ),
-                              ),
-                              if (_hasPaymentInfo)
-                                const Icon(Icons.chevron_right,
-                                    color: Color(0xFFB28704), size: 20),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-
-                    // ── Billing toggle ──────────────────────────────
-                    _billingToggle(),
-
-                    const SizedBox(height: 24),
-
-                    // ── Plan Cards ──────────────────────────────────
-                    ..._plans.map(_planCard),
-
-                    const SizedBox(height: 8),
-                    const Text(
-                      'You can change your plan anytime in settings.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 11.5, color: _muted),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
+      backgroundColor: const Color(0xFFF4FBF6),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        foregroundColor: _dark,
+        title: const Text('Subscription Plans',
+            style: TextStyle(fontWeight: FontWeight.w700, color: _dark)),
       ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator(color: _green))
+          : RefreshIndicator(
+              color: _green,
+              onRefresh: _load,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+                children: [
+                  _buildCurrentStatusCard(),
+                  const SizedBox(height: 14),
+                  if (_hasPendingRequest) _buildPendingCard(),
+                  if (_hasPendingRequest) const SizedBox(height: 14),
+                  const Text(
+                    'Choose the plan that fits your selling goals',
+                    style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.black54,
+                        fontWeight: FontWeight.w500),
+                  ),
+                  const SizedBox(height: 12),
+                  ...SubscriptionService.plans.map(_buildPlanCard),
+                  const SizedBox(height: 18),
+                  if (!_hasPendingRequest) _buildRequestSection(selected),
+                  const SizedBox(height: 18),
+                  _buildPaymentDetailsCard(),
+                ],
+              ),
+            ),
     );
   }
 
-  // ── Bill Monthly / Bill Yearly pill toggle ────────────────────────────────
-  Widget _billingToggle() {
+  Widget _buildCurrentStatusCard() {
+    final active = _entitlements.isActive;
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: const Color(0xFFE2EFE9)),
+        gradient: const LinearGradient(
+          colors: [_green, _greenMid],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          _toggleChip('Monthly', !_yearly, () => _setYearly(false)),
-          _toggleChip('Yearly', _yearly, () => _setYearly(true)),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.18),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.workspace_premium_rounded,
+                color: Colors.white),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  active ? _entitlements.planLabel : 'No active subscription',
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  active
+                      ? 'Benefits are active because your subscription is approved.'
+                      : 'Features are limited until a plan is admin-approved.',
+                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
-  /// Switches the billing cycle. Members on a paid *monthly* plan get a
-  /// heads-up that the plan buttons now upgrade them to yearly billing;
-  /// members already billed yearly don't.
-  void _setYearly(bool yearly) {
-    if (yearly == _yearly) return;
-    setState(() => _yearly = yearly);
-    if (yearly && _currentPlanId != 'free' && !widget.currentPlanIsYearly) {
-      showTopMessage(context, 'You are upgrading to a yearly plan.',
-          isError: false);
-    }
-  }
-
-  Widget _toggleChip(String label, bool active, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 9),
-        decoration: BoxDecoration(
-          color: active ? _green : Colors.transparent,
-          borderRadius: BorderRadius.circular(30),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: active ? Colors.white : _muted,
+  Widget _buildPendingCard() {
+    final status = (_latestSubscription?['status'] as String?) ?? 'pending';
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBEB),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFFDE68A)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.hourglass_top_rounded,
+              color: Color(0xFFB45309), size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Pending request${_pendingPlanLabel.isNotEmpty ? ' for $_pendingPlanLabel' : ''} ($status). '
+              'Your selected benefits will be available only after admin approval.',
+              style: const TextStyle(
+                  fontSize: 12.5, color: Color(0xFF92400E), height: 1.4),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
 
-  // ── One plan card ─────────────────────────────────────────────────────────
-  Widget _planCard(_PlanData plan) {
-    final featured = plan.popular;
-    final selected = _selectedPlan == plan.id;
-    final onColor = featured ? Colors.white : _dark;
-    final subColor = featured ? Colors.white70 : _muted;
-
-    // Button state relative to the user's active plan: the active paid plan
-    // shows a disabled "Current Plan"; plans below it lose their button
-    // entirely; the next tier up becomes "Upgrade Plan". With the Yearly
-    // billing toggle on, every visible paid-plan button instead offers the
-    // yearly upgrade — except the active plan's own card when it is already
-    // billed yearly (that stays "Current Plan").
-    final isCurrentPaid =
-        plan.id == _currentPlanId && _currentPlanId != 'free';
-    final hideButton = _planRank(plan.id) < _planRank(_currentPlanId);
-    final alreadyYearly = isCurrentPaid && widget.currentPlanIsYearly;
-    final yearlyUpgrade = _yearly && plan.monthly != 0 && !alreadyYearly;
-    final String buttonLabel;
-    if (yearlyUpgrade) {
-      buttonLabel = 'Upgrade to Yearly Plan';
-    } else if (isCurrentPaid) {
-      buttonLabel = 'Current Plan';
-    } else if (plan.id == 'superpremium' && _currentPlanId == 'premium') {
-      buttonLabel = 'Upgrade Plan';
-    } else {
-      buttonLabel = plan.monthly == 0 ? 'Get Started' : 'Choose Plan';
-    }
-
+  Widget _buildPlanCard(AppPlan plan) {
+    final selected = _selectedPlanId == plan.id;
+    final isCurrent = _entitlements.isActive && _entitlements.planId == plan.id;
+    final benefits = _benefitsFor(plan);
     return GestureDetector(
-      onTap: () => setState(() => _selectedPlan = plan.id),
+      onTap: _hasPendingRequest
+          ? null
+          : () => setState(() => _selectedPlanId = plan.id),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        padding: const EdgeInsets.all(20),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          gradient: featured
-              ? const LinearGradient(
-                  colors: [_greenMid, _green],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
-              : null,
-          color: featured ? null : Colors.white,
-          borderRadius: BorderRadius.circular(20),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: selected && !featured
-                ? _green
-                : const Color(0xFFE7F0EB),
-            width: selected && !featured ? 1.6 : 1,
+            color: selected ? _green : const Color(0xFFE5E7EB),
+            width: selected ? 1.6 : 1,
           ),
           boxShadow: [
             BoxShadow(
-              color: featured
-                  ? _green.withOpacity(0.30)
-                  : Colors.black.withOpacity(0.04),
-              blurRadius: featured ? 22 : 12,
-              offset: const Offset(0, 8),
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header row: name + price badge
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: featured
-                        ? Colors.white.withOpacity(0.18)
-                        : const Color(0xFFE8F8F1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(plan.icon,
-                      color: featured ? Colors.white : _green, size: 22),
-                ),
-                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Wrap (not Row) so the chips can never be clipped off
-                      // the card edge on narrow screens.
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+                      Row(
                         children: [
-                          Text(
-                            plan.label,
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
-                              color: onColor,
-                            ),
+                          Flexible(
+                            child: Text(plan.label,
+                                style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: _dark)),
                           ),
-                          if (featured)
-                            _planChip('POPULAR',
-                                background: Colors.white, textColor: _green),
-                          // Discount chip, e.g. "-15% OFF".
-                          if (plan.discounted)
-                            _planChip(
-                              '-${plan.discountPercent == plan.discountPercent.roundToDouble() ? plan.discountPercent.toInt() : plan.discountPercent}% OFF',
-                              background: const Color(0xFFF43F5E),
-                              textColor: Colors.white,
-                            ),
-                          // Admin-set promo badge (e.g. "HOLIDAY SALE").
-                          if (plan.promoLabel != null)
-                            _planChip(plan.promoLabel!.toUpperCase(),
-                                background: const Color(0xFFFFB300),
-                                textColor: Colors.white),
+                          if (plan.popular) ...[
+                            const SizedBox(width: 8),
+                            _pill('POPULAR', const Color(0xFFE8F8F1), _green),
+                          ],
+                          if (isCurrent) ...[
+                            const SizedBox(width: 8),
+                            _pill('CURRENT', const Color(0xFFEFF6FF),
+                                const Color(0xFF2563EB)),
+                          ],
                         ],
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        plan.tagline,
-                        style: TextStyle(fontSize: 12, color: subColor),
-                      ),
+                      Text(plan.description,
+                          style: const TextStyle(
+                              fontSize: 12.5, color: Colors.black54)),
                     ],
                   ),
                 ),
-                // Price badge
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: featured
-                        ? Colors.white
-                        : const Color(0xFFE8F8F1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                Icon(
+                  selected
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_off,
+                  color: selected ? _green : Colors.black26,
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(_planPriceLabel(plan),
+                style: const TextStyle(
+                    fontSize: 22, fontWeight: FontWeight.w800, color: _dark)),
+            Text('Duration: ${plan.durationLabel}',
+                style: const TextStyle(fontSize: 12.5, color: Colors.black54)),
+            const SizedBox(height: 12),
+            ...benefits.map((b) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Original price, struck through when discounted.
-                      if (plan.discounted)
-                        Text(
-                          _basePriceLabel(plan),
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF9AAAA2),
-                            decoration: TextDecoration.lineThrough,
-                            decorationColor: Color(0xFF9AAAA2),
-                          ),
-                        ),
-                      Text(
-                        _priceLabel(plan),
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: _green,
-                        ),
+                      Icon(
+                        b.startsWith('No ')
+                            ? Icons.remove_circle_outline
+                            : Icons.check_circle_rounded,
+                        size: 17,
+                        color: b.startsWith('No ')
+                            ? Colors.black26
+                            : _green,
                       ),
-                      if (plan.monthly != 0)
-                        Text(
-                          _yearly ? '/ year' : '/ month',
-                          style: const TextStyle(
-                              fontSize: 10, color: Color(0xFF7C8B83)),
-                        ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(b,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: b.startsWith('No ')
+                                  ? Colors.black45
+                                  : const Color(0xFF2E3D35),
+                              height: 1.3,
+                            )),
+                      ),
                     ],
                   ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 18),
-            Divider(
-              height: 1,
-              thickness: 1,
-              color: featured
-                  ? Colors.white.withOpacity(0.20)
-                  : const Color(0xFFEEF4F1),
-            ),
-            const SizedBox(height: 16),
-
-            // Benefit checklist (per tier, mirrors the admin website's cards)
-            ...plan.benefits.map((b) {
-              final on = b.included;
-              final iconColor = featured
-                  ? (on ? Colors.white : Colors.white38)
-                  : (on ? _green : const Color(0xFFC4D3CC));
-              final textColor = featured
-                  ? (on ? Colors.white : Colors.white54)
-                  : (on ? _dark : const Color(0xFFB2C0B9));
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Row(
-                  children: [
-                    Icon(
-                      on ? Icons.check_circle : Icons.cancel,
-                      size: 18,
-                      color: iconColor,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        b.text,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: textColor,
-                          decoration:
-                              on ? null : TextDecoration.lineThrough,
-                          decorationColor: textColor,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }),
-
-            // Purchase button — hidden for plans below the active tier.
-            if (!hideButton) ...[
-              const SizedBox(height: 6),
-              SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: ElevatedButton(
-                  onPressed: isCurrentPaid && !yearlyUpgrade
-                      ? null
-                      : () => _choosePlan(plan),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: featured ? Colors.white : _green,
-                    foregroundColor: featured ? _green : Colors.white,
-                    disabledBackgroundColor:
-                        (featured ? Colors.white : _green).withOpacity(0.6),
-                    disabledForegroundColor: featured ? _green : Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                  ),
-                  child: Text(
-                    buttonLabel,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+                )),
           ],
         ),
       ),
     );
   }
 
-  Future<void> _choosePlan(_PlanData plan) async {
-    setState(() => _selectedPlan = plan.id);
-    final appPlan = SubscriptionService.planById(plan.id);
-
-    // Free needs no admin approval.
-    if (appPlan.isFree) {
-      showTopMessage(context, "You're on the Free plan.", isError: false);
-      Navigator.pop(context);
-      return;
-    }
-
-    if (_hasPendingRequest) {
-      showTopMessage(
-          context, 'You already have a request awaiting admin approval.');
-      return;
-    }
-    if (!_hasPaymentInfo) {
-      showTopMessage(context,
-          'GCash payment details aren\'t set up yet. Please try again later.');
-      return;
-    }
-
-    // Pay-first: the checkout sheet collects the payment + receipt and
-    // submits the request itself — nothing is inserted until the user has
-    // paid and attached their receipt. The sheet shows the same live
-    // per-month price the card showed (admin-set base with any promo
-    // applied) so the admin sees — and the user pays — the advertised amount.
-    final due = double.parse(
-        (_yearly ? plan.effectiveMonthly * 10 : plan.effectiveMonthly)
-            .toStringAsFixed(2));
-    await _showPaymentSheet(amount: due, checkoutPlan: plan);
-  }
-}
-
-// One line of a plan's benefit checklist. Excluded benefits render greyed
-// out with a strikethrough (mirrors the admin website's plan cards).
-class _Benefit {
-  final String text;
-  final bool included;
-  const _Benefit(this.text, {this.included = true});
-}
-
-// Description of a subscription plan rendered by [PremiumSubscriptionPage].
-// Price / tagline / POPULAR ribbon / listing capacity come from the `prices`
-// table (editable on the admin website); these values are the fallbacks.
-class _PlanData {
-  final String id;
-  final String label;
-  final String tagline;
-  final IconData icon;
-
-  /// Base monthly price before any discount.
-  final double monthly;
-
-  /// Live admin-set discount (0 = none); the card shows a "-X% OFF" chip and
-  /// strikes through the base price when this is > 0.
-  final double discountPercent;
-  final List<_Benefit> benefits;
-  final bool popular;
-  final String? promoLabel;
-
-  const _PlanData({
-    required this.id,
-    required this.label,
-    required this.tagline,
-    required this.icon,
-    required this.monthly,
-    required this.benefits,
-    this.discountPercent = 0,
-    this.popular = false,
-    this.promoLabel,
-  });
-
-  bool get discounted => discountPercent > 0 && monthly > 0;
-
-  /// Monthly price with the discount applied.
-  double get effectiveMonthly =>
-      discounted ? monthly * (1 - discountPercent / 100) : monthly;
-
-  _PlanData copyWith({
-    String? tagline,
-    double? monthly,
-    double? discountPercent,
-    List<_Benefit>? benefits,
-    bool? popular,
-    String? promoLabel,
-  }) {
-    return _PlanData(
-      id: id,
-      label: label,
-      tagline: tagline ?? this.tagline,
-      icon: icon,
-      monthly: monthly ?? this.monthly,
-      discountPercent: discountPercent ?? this.discountPercent,
-      benefits: benefits ?? this.benefits,
-      popular: popular ?? this.popular,
-      promoLabel: promoLabel ?? this.promoLabel,
-    );
-  }
-}
-
-// ── "Pay with GCash" bottom sheet ───────────────────────────────────────────
-/// Bottom sheet listing EVERY active admin-configured GCash account (primary
-/// first), the amount due and the global payment instructions.
-///
-/// Two modes:
-///  * Checkout ([plan] non-null) — the pay-first flow: the user pays outside
-///    the app, MUST attach their GCash receipt screenshot (uploaded to the
-///    private `payment-receipts` bucket), and only then is the
-///    `subscriptions` request inserted with `receipt_url` = the object path.
-///    Pops with that path on success. If the insert fails after a successful
-///    upload, the uploaded path is kept so retrying doesn't re-upload.
-///  * Info ([plan] null) — read-only view from the pending banner: the same
-///    payment details plus the already-submitted receipt (via a signed URL),
-///    or a "no receipt" note for legacy requests made before receipts.
-class _GcashPaymentSheet extends StatefulWidget {
-  final PaymentDetails payment;
-
-  /// Amount due, shown at the top when > 0.
-  final double? amount;
-
-  /// Checkout mode: the plan being requested. Null = info mode.
-  final AppPlan? plan;
-
-  /// Billing cycle of the checkout request.
-  final bool yearly;
-
-  /// Live per-month price the user was shown (promo applied).
-  final double? monthlyPrice;
-
-  /// Info mode: receipt path of the pending request (null = legacy request
-  /// with no receipt).
-  final String? receiptPath;
-
-  /// Info mode: GCash reference number submitted with the pending request
-  /// ('' when the request predates the field).
-  final String referenceNumber;
-
-  const _GcashPaymentSheet({
-    required this.payment,
-    this.amount,
-    this.plan,
-    this.yearly = false,
-    this.monthlyPrice,
-    this.receiptPath,
-    this.referenceNumber = '',
-  });
-
-  @override
-  State<_GcashPaymentSheet> createState() => _GcashPaymentSheetState();
-}
-
-class _GcashPaymentSheetState extends State<_GcashPaymentSheet> {
-  static const Color _green = Color(0xFF1D9E75);
-  static const Color _dark = Color(0xFF1A2E22);
-  static const Color _muted = Color(0xFF7C8B83);
-  static const Color _border = Color(0xFFE2EFE9);
-
-  /// The receipt image the user attached (checkout mode only).
-  Uint8List? _receiptBytes;
-  String _receiptName = '';
-
-  /// GCash reference number the user typed (checkout mode only).
-  final TextEditingController _referenceCtrl = TextEditingController();
-
-  /// Path of the already-uploaded receipt: kept after a failed request
-  /// insert so retrying the submit reuses it instead of re-uploading.
-  String? _uploadedPath;
-
-  bool _submitting = false;
-
-  bool get _checkout => widget.plan != null;
-
-  @override
-  void dispose() {
-    _referenceCtrl.dispose();
-    super.dispose();
-  }
-
-  String _peso(double value) {
-    final text = value == value.roundToDouble()
-        ? value.toInt().toString()
-        : value.toStringAsFixed(2);
-    return '₱$text';
-  }
-
-  Future<void> _pickReceipt(ImageSource source) async {
-    try {
-      final picked = await ImagePicker().pickImage(
-        source: source,
-        maxWidth: 1600,
-        imageQuality: 85,
-      );
-      if (picked == null) return; // user cancelled
-      final bytes = await picked.readAsBytes();
-      if (!mounted) return;
-      if (bytes.length > SubscriptionService.maxReceiptBytes) {
-        showTopMessage(context, 'Receipt image is too large — max 5 MB.');
-        return;
-      }
-      setState(() {
-        _receiptBytes = bytes;
-        _receiptName = picked.name;
-        _uploadedPath = null; // a newly picked image needs a fresh upload
-      });
-    } catch (e) {
-      debugPrint('Receipt pick failed: $e');
-      if (mounted) {
-        showTopMessage(context,
-            friendlyError(e,
-                action: 'pick_receipt',
-                fallback: 'Could not open that image. '
-                    'Please try another one.'));
-      }
-    }
-  }
-
-  /// Pay-first submit: upload the receipt to the private bucket (once),
-  /// THEN insert the subscription request. No receipt → no request.
-  Future<void> _submit() async {
-    final plan = widget.plan;
-    if (plan == null) return;
-    if (_referenceCtrl.text.trim().isEmpty) {
-      showTopMessage(context,
-          'Please enter the reference number from your GCash receipt.');
-      return;
-    }
-    if (_receiptBytes == null) {
-      showTopMessage(context,
-          'Please attach your GCash receipt screenshot before submitting.');
-      return;
-    }
-    setState(() => _submitting = true);
-
-    // Step 1 — upload (skipped when retrying after a failed insert).
-    var path = _uploadedPath;
-    if (path == null) {
-      try {
-        path = await SubscriptionService.uploadReceipt(
-            _receiptBytes!, _receiptName);
-        _uploadedPath = path;
-      } on ReceiptUploadException catch (e) {
-        if (!mounted) return;
-        setState(() => _submitting = false);
-        showTopMessage(context, e.message);
-        return;
-      }
-      if (!mounted) return;
-    }
-
-    // Step 2 — insert the request with the receipt's storage path.
-    final error = await SubscriptionService.requestPlan(
-      plan,
-      receiptPath: path,
-      referenceNumber: _referenceCtrl.text,
-      yearly: widget.yearly,
-      monthlyPrice: widget.monthlyPrice,
-    );
-    if (!mounted) return;
-    setState(() => _submitting = false);
-    if (error == null) {
-      Navigator.pop(context, path);
-    } else {
-      // The receipt is already uploaded — the user can retry the submit
-      // without re-uploading it.
-      showTopMessage(context, error);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final payment = widget.payment;
-    final due = widget.amount;
+  Widget _pill(String text, Color bg, Color fg) {
     return Container(
-      constraints:
-          BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.9),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      padding: const EdgeInsets.fromLTRB(24, 14, 24, 28),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.black12,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            const Row(
-              children: [
-                Icon(Icons.payments_outlined, color: _green, size: 24),
-                SizedBox(width: 10),
-                Text('Pay with GCash',
-                    style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: _dark)),
-              ],
-            ),
-            const SizedBox(height: 14),
-
-            // ── Amount due ─────────────────────────────────────────────
-            if (due != null && due > 0) ...[
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF4FAF7),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Column(
-                  children: [
-                    const Text('Amount to send',
-                        style: TextStyle(fontSize: 12, color: _muted)),
-                    const SizedBox(height: 2),
-                    Text(_peso(due),
-                        style: const TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.w800,
-                            color: _green)),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              // Exact-amount warning: the admin verifies the receipt against
-              // this amount and will not accept an over- or underpayment.
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF8E1),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFFDE08D)),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(Icons.error_outline_rounded,
-                        color: Color(0xFFB28704), size: 16),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Send the exact amount of ${_peso(due)}. If your '
-                        'payment doesn\'t match this amount, the admin will '
-                        'not accept your plan request.',
-                        style: const TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF8A6D1B),
-                            height: 1.4),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-
-            // ── Every active GCash account (primary first) ─────────────
-            for (var i = 0; i < payment.accounts.length; i++)
-              _accountCard(payment.accounts[i], primary: i == 0),
-
-            // ── Global instructions ────────────────────────────────────
-            if (payment.instructions.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              Text(payment.instructions,
-                  style: const TextStyle(
-                      fontSize: 13, color: Color(0xFF3D5247), height: 1.5)),
-            ],
-
-            const SizedBox(height: 16),
-            if (_checkout) ..._checkoutSection() else ..._infoSection(),
-          ],
-        ),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration:
+          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
+      child: Text(text,
+          style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: fg,
+              letterSpacing: 0.3)),
     );
   }
 
-  /// One GCash account: number (copyable) + account name + its QR code.
-  Widget _accountCard(PaymentAccount account, {required bool primary}) {
+  Widget _buildRequestSection(AppPlan? selected) {
+    if (selected == null) return const SizedBox.shrink();
+    final isCurrent =
+        _entitlements.isActive && _entitlements.planId == selected.id;
     return Container(
-      margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        border: Border.all(color: _border),
-        borderRadius: BorderRadius.circular(14),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Text('GCash number',
-                            style: TextStyle(fontSize: 12, color: _muted)),
-                        if (primary) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 1),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE8F8F1),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: const Text('PRIMARY',
-                                style: TextStyle(
-                                    fontSize: 8,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.5,
-                                    color: _green)),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(account.number,
-                        style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.5,
-                            color: _dark)),
-                    if (account.name.isNotEmpty)
-                      Text(account.name,
-                          style:
-                              const TextStyle(fontSize: 12.5, color: _muted)),
-                  ],
-                ),
-              ),
-              TextButton.icon(
-                onPressed: () {
-                  Clipboard.setData(ClipboardData(text: account.number));
-                  showTopMessage(context, 'GCash number copied!',
-                      isError: false);
-                },
-                icon: const Icon(Icons.copy_rounded, size: 16, color: _green),
-                label: const Text('Copy',
-                    style: TextStyle(
-                        color: _green, fontWeight: FontWeight.w700)),
-              ),
-            ],
+          const Text('Request Subscription',
+              style: TextStyle(
+                  fontSize: 15, fontWeight: FontWeight.w700, color: _dark)),
+          const SizedBox(height: 6),
+          Text(
+            'Submit your ${selected.label} request with payment proof and reference number. '
+            'Benefits are applied only after admin approval.',
+            style: const TextStyle(
+                fontSize: 12.5, color: Colors.black54, height: 1.4),
           ),
-          if (account.hasQr) ...[
+          if (isCurrent) ...[
             const SizedBox(height: 10),
-            const Text('Or scan this QR code in the GCash app',
-                style: TextStyle(fontSize: 12.5, color: _muted)),
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: Image.network(
-                account.qrUrl,
-                height: 200,
-                fit: BoxFit.contain,
-                loadingBuilder: (c, child, progress) => progress == null
-                    ? child
-                    : const SizedBox(
-                        height: 200,
-                        child: Center(
-                            child:
-                                CircularProgressIndicator(color: _green))),
-                errorBuilder: (c, e, s) => const SizedBox(
-                  height: 80,
-                  child: Center(
-                    child: Text('QR code unavailable',
-                        style: TextStyle(fontSize: 12, color: _muted)),
-                  ),
-                ),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE8F8F1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Text(
+                'This plan is currently active on your account.',
+                style: TextStyle(fontSize: 12.5, color: Color(0xFF1A7A55)),
               ),
             ),
           ],
+          const SizedBox(height: 14),
+          TextField(
+            controller: _referenceController,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(
+              labelText: 'GCash Reference Number',
+              hintText: 'Enter the reference number from your payment',
+              filled: true,
+              fillColor: const Color(0xFFF9FAFB),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: _green, width: 1.4),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          InkWell(
+            onTap: _submitting ? null : _pickReceipt,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF9FAFB),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE5E7EB)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE8F8F1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      _receiptFile == null
+                          ? Icons.upload_file_rounded
+                          : Icons.receipt_long_rounded,
+                      color: _green,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _receiptFile == null
+                              ? 'Attach receipt or payment proof'
+                              : 'Receipt selected',
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w600, color: _dark),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _receiptFile == null
+                              ? 'Required for admin approval (including Basic trial)'
+                              : (_receiptFile!.name.isNotEmpty
+                                  ? _receiptFile!.name
+                                  : 'Image ready to upload'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 12, color: Colors.black54),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded,
+                      color: Colors.black38),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: (_submitting || isCurrent) ? null : _submitRequest,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _green,
+                disabledBackgroundColor: Colors.black12,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
+                elevation: 0,
+              ),
+              child: _submitting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white),
+                    )
+                  : Text(
+                      isCurrent
+                          ? 'Current Plan'
+                          : 'Submit for Admin Approval',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w700, fontSize: 14.5),
+                    ),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  /// Checkout mode: mandatory reference number + receipt attach + submit.
-  /// No receipt → the submit button stays disabled and nothing is inserted.
-  List<Widget> _checkoutSection() {
-    final plan = widget.plan!;
-    return [
-      // ── GCash reference number (required) ──────────────────────────
-      Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          border: Border.all(color: _border),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Row(
-              children: [
-                Icon(Icons.tag_rounded, color: _green, size: 18),
-                SizedBox(width: 8),
-                Text('GCash reference number',
-                    style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: _dark)),
-              ],
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Copy the reference number from your GCash receipt and enter '
-              'it in the field provided below.',
-              style: TextStyle(fontSize: 12, color: _muted, height: 1.4),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _referenceCtrl,
-              enabled: !_submitting,
-              textCapitalization: TextCapitalization.characters,
-              style: const TextStyle(
-                  fontSize: 14, fontWeight: FontWeight.w600, color: _dark),
-              decoration: InputDecoration(
-                hintText: 'e.g. 0012 345 678901',
-                hintStyle:
-                    const TextStyle(fontSize: 13, color: Color(0xFFB2C0B9)),
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 12, vertical: 12),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: _border),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: _green, width: 1.4),
-                ),
-                disabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: _border),
-                ),
-              ),
-            ),
-          ],
-        ),
+  Widget _buildPaymentDetailsCard() {
+    final accounts = _payment.accounts;
+    if (accounts.isEmpty && _payment.instructions.trim().isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
       ),
-      const SizedBox(height: 12),
-      Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          border: Border.all(color: _border),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Row(
-              children: [
-                Icon(Icons.receipt_long_rounded, color: _green, size: 18),
-                SizedBox(width: 8),
-                Text('Attach your GCash receipt',
-                    style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: _dark)),
-              ],
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'Pay first, then attach a screenshot of your GCash receipt. '
-              'Your request is only submitted once a receipt is attached.',
-              style: TextStyle(fontSize: 12, color: _muted, height: 1.4),
-            ),
-            if (_receiptBytes != null) ...[
-              const SizedBox(height: 10),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: Image.memory(_receiptBytes!,
-                    height: 160, fit: BoxFit.contain),
-              ),
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  const Icon(Icons.check_circle, color: _green, size: 14),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(_receiptName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style:
-                            const TextStyle(fontSize: 11.5, color: _muted)),
-                  ),
-                ],
-              ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.account_balance_wallet_outlined,
+                  color: _green, size: 20),
+              SizedBox(width: 8),
+              Text('Payment Details',
+                  style: TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w700, color: _dark)),
             ],
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _submitting
-                        ? null
-                        : () => _pickReceipt(ImageSource.gallery),
-                    icon: const Icon(Icons.photo_library_outlined,
-                        size: 16, color: _green),
-                    label: Text(
-                        _receiptBytes == null ? 'Gallery' : 'Replace',
-                        style: const TextStyle(
-                            color: _green, fontWeight: FontWeight.w700)),
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: _border),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _submitting
-                        ? null
-                        : () => _pickReceipt(ImageSource.camera),
-                    icon: const Icon(Icons.photo_camera_outlined,
-                        size: 16, color: _green),
-                    label: const Text('Camera',
-                        style: TextStyle(
-                            color: _green, fontWeight: FontWeight.w700)),
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: _border),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 14),
-      SizedBox(
-        height: 48,
-        child: ElevatedButton.icon(
-          onPressed:
-              _submitting || _receiptBytes == null ? null : _submit,
-          icon: _submitting
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                      strokeWidth: 2.4, color: Colors.white),
-                )
-              : const Icon(Icons.send_rounded, size: 18),
-          label: Text(
-              _submitting
-                  ? 'Submitting…'
-                  : 'Submit ${plan.label}${widget.yearly ? ' (Yearly)' : ''} '
-                      'request',
-              style: const TextStyle(
-                  fontSize: 14, fontWeight: FontWeight.w700)),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: _green,
-            foregroundColor: Colors.white,
-            disabledBackgroundColor: _green.withOpacity(0.5),
-            disabledForegroundColor: Colors.white,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14)),
           ),
-        ),
-      ),
-      const SizedBox(height: 8),
-      TextButton(
-        onPressed: _submitting ? null : () => Navigator.pop(context),
-        child: const Text('Cancel',
-            style: TextStyle(color: _muted, fontSize: 13)),
-      ),
-    ];
-  }
-
-  /// Info mode: the submitted receipt (signed URL — the bucket is private),
-  /// or a "no receipt" note for legacy requests, plus a support shortcut.
-  List<Widget> _infoSection() {
-    return [
-      Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          border: Border.all(color: _border),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Row(
-              children: [
-                Icon(Icons.receipt_long_rounded, color: _green, size: 18),
-                SizedBox(width: 8),
-                Text('Your submitted receipt',
-                    style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: _dark)),
-              ],
-            ),
+          const SizedBox(height: 10),
+          if (_payment.instructions.trim().isNotEmpty) ...[
+            Text(_payment.instructions.trim(),
+                style: const TextStyle(
+                    fontSize: 12.5, color: Colors.black54, height: 1.45)),
             const SizedBox(height: 10),
-            if (widget.referenceNumber.isNotEmpty) ...[
-              Row(
-                children: [
-                  const Text('Reference number: ',
-                      style: TextStyle(fontSize: 12.5, color: _muted)),
-                  Expanded(
-                    child: Text(widget.referenceNumber,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: _dark)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-            ],
-            if ((widget.receiptPath ?? '').isEmpty)
-              const Text(
-                'No receipt is attached to this request. If you haven\'t '
-                'paid yet, send the amount above and contact support with '
-                'your GCash reference number.',
-                style: TextStyle(fontSize: 12.5, color: _muted, height: 1.4),
-              )
-            else
-              FutureBuilder<String?>(
-                future:
-                    SubscriptionService.receiptSignedUrl(widget.receiptPath),
-                builder: (c, snap) {
-                  if (snap.connectionState != ConnectionState.done) {
-                    return const SizedBox(
-                      height: 120,
-                      child: Center(
-                          child: CircularProgressIndicator(color: _green)),
-                    );
-                  }
-                  final url = snap.data;
-                  if (url == null) {
-                    return const Text('Receipt preview unavailable.',
-                        style: TextStyle(fontSize: 12.5, color: _muted));
-                  }
-                  return Center(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: Image.network(
-                        url,
-                        height: 200,
-                        fit: BoxFit.contain,
-                        errorBuilder: (c, e, s) => const Text(
-                            'Receipt preview unavailable.',
-                            style:
-                                TextStyle(fontSize: 12.5, color: _muted)),
+          ],
+          ...accounts.map((a) => Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF9FAFB),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE5E7EB)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (a.name.trim().isNotEmpty)
+                      Text(a.name.trim(),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w600, color: _dark)),
+                    if (a.number.trim().isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      SelectableText(a.number.trim(),
+                          style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: _green)),
+                    ],
+                    if (a.hasQr) ...[
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.network(
+                          a.qrUrl,
+                          height: 160,
+                          width: 160,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) =>
+                              const SizedBox.shrink(),
+                        ),
                       ),
-                    ),
-                  );
-                },
-              ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 14),
-      SizedBox(
-        height: 48,
-        child: ElevatedButton.icon(
-          onPressed: () {
-            Navigator.pop(context);
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SupportChatPage()),
-            );
-          },
-          icon: const Icon(Icons.support_agent_rounded, size: 18),
-          label: const Text('Contact Support',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: _green,
-            foregroundColor: Colors.white,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14)),
+                    ],
+                  ],
+                ),
+              )),
+          const Text(
+            'Pay using the details above, then submit your receipt and reference number for admin approval.',
+            style:
+                TextStyle(fontSize: 12, color: Colors.black45, height: 1.4),
           ),
-        ),
+        ],
       ),
-      const SizedBox(height: 8),
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child:
-            const Text('Close', style: TextStyle(color: _muted, fontSize: 13)),
-      ),
-    ];
+    );
   }
 }
+
+
 
 /// Full-screen "Edit Profile" page.
 ///
@@ -4512,7 +3745,7 @@ class _EditProfilePageState extends State<_EditProfilePage> {
       body: ListView(
         children: [
           const SizedBox(height: 26),
-          // ── Avatar + edit action ───────────────────────────────────────
+          // â”€â”€ Avatar + edit action â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
           Center(
             child: Column(
               children: [
@@ -4599,7 +3832,7 @@ class _EditProfilePageState extends State<_EditProfilePage> {
           if (widget.email.isNotEmpty) _readonlyRow('Email', widget.email),
           if (widget.memberSince.isNotEmpty)
             _readonlyRow('Member', widget.memberSince),
-          // ── Shop details (sellers only) ──
+          // â”€â”€ Shop details (sellers only) â”€â”€
           if (widget.isSeller) ...[
             _sectionHeader('Shop'),
             _row('Shop Name', _businessCtrl, 'Shop / Farm name'),
@@ -4608,7 +3841,7 @@ class _EditProfilePageState extends State<_EditProfilePage> {
             _sectionHeader('Contact options (optional)'),
             _hintText(
                 'Extra ways to reach you, shown as buttons on your public '
-                'seller profile. All optional — buyers can always message you '
+                'seller profile. All optional â€” buyers can always message you '
                 'in the app. Leave any blank to hide it.'),
             _row('Phone', _contactPhoneCtrl, 'Public number (call & SMS)',
                 type: TextInputType.phone,
@@ -4730,7 +3963,7 @@ class _EditProfilePageState extends State<_EditProfilePage> {
       context,
       selectedLabel: _address,
       title: 'Your Address',
-      subtitle: 'Search and select your city or municipality — your listings '
+      subtitle: 'Search and select your city or municipality â€” your listings '
           'and "near you" distances are based on it.',
     );
     if (city == null || !mounted) return;

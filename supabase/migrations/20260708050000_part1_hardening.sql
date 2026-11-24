@@ -83,7 +83,7 @@ begin
       || 'description so buyers see it''s active. If it''s already gone, '
       || 'please mark it as Sold or disable it — this keeps the marketplace '
       || 'honest for everyone. Only you can see this notification.' || E'\n\n' ||
-      'Thank you for selling on AniMart.' || E'\n' || '— The AniMart Team';
+      'Thank you for selling on AgriMart.' || E'\n' || '— The AgriMart Team';
 
     insert into public.announcements (admin_id, title, body, status, audience, recipient_id)
     values (v_admin_id, v_title, v_body, 'Active', 'sellers', v_seller.seller_id)

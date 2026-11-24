@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'chats_page.dart' show ChatAvatar;
 import 'friendly_error.dart';
 import 'main.dart';
+import 'payment_sheet.dart';
 import 'product_detail.dart' show ProductDetailPage, SellerProfilePage;
 import 'services/chat_service.dart';
 import 'services/marketplace_service.dart';
@@ -1054,7 +1055,21 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 ),
               ),
             ),
-            const SizedBox(width: 6),
+            IconButton(
+              icon: const Icon(Icons.payments_outlined),
+              color: _brand,
+              tooltip: 'Payment',
+              onPressed: disabled || _sending
+                  ? null
+                  : () => PaymentSheet.show(
+                        context,
+                        otherUserId: widget.otherUserId,
+                        otherName: widget.otherName,
+                        onSend: (text) =>
+                            ChatService.sendMessage(_conversationId!, body: text),
+                      ),
+            ),
+            const SizedBox(width: 2),
             GestureDetector(
               onTap: disabled || _sending ? null : _send,
               child: Container(

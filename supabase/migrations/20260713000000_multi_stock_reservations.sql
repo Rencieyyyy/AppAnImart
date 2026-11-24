@@ -1,6 +1,6 @@
 -- Multi-buyer reservations for stocked listings.
 --
--- A listing on AniMart is livestock with a real `stock` quantity (e.g. 30
+-- A listing on AgriMart is livestock with a real `stock` quantity (e.g. 30
 -- head), so a single accepted offer for 2–3 animals should NOT lock the whole
 -- listing or auto-decline everyone else. The original reserve flow
 -- (20260707000000) assumed one buyer per listing: accepting an offer declined

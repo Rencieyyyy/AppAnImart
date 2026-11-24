@@ -84,8 +84,8 @@ begin
     ) || E'\n\n' ||
     'Open the app to view the listing and make an offer before someone else '
     || 'does. Only you can see this notification.' || E'\n\n' ||
-    'Thank you for using AniMart.' || E'\n' ||
-    '— The AniMart Team';
+    'Thank you for using AgriMart.' || E'\n' ||
+    '— The AgriMart Team';
 
   -- One personal announcement per favoriter (each queues its own push).
   for v_favoriter in

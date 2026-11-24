@@ -75,8 +75,8 @@ begin
       'The seller may reach out to you directly, or you can open the listing '
       || 'in the app and tap "Message Seller on Messenger" to arrange the '
       || 'sale. Only you can see this notification.' || E'\n\n' ||
-      'Thank you for buying on AniMart.' || E'\n' ||
-      '— The AniMart Team';
+      'Thank you for buying on AgriMart.' || E'\n' ||
+      '— The AgriMart Team';
   else
     v_title := format('Offer Declined — ₱%s for "%s"',
                       v_amount_text, v_listing_title);
@@ -89,8 +89,8 @@ begin
       ) || E'\n\n' ||
       'You are welcome to make a new offer on the listing or explore other '
       || 'listings in the app. Only you can see this notification.' || E'\n\n' ||
-      'Thank you for using AniMart.' || E'\n' ||
-      '— The AniMart Team';
+      'Thank you for using AgriMart.' || E'\n' ||
+      '— The AgriMart Team';
   end if;
 
   insert into public.announcements (admin_id, title, body, status, audience, recipient_id)

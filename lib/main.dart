@@ -40,7 +40,7 @@ class AniMartApp extends StatelessWidget {
       loggedIn = false; // Supabase not initialized (e.g. in widget tests).
     }
     return MaterialApp(
-      title: 'AnI Mart',
+      title: 'AniMart',
       debugShowCheckedModeBanner: false,
       navigatorKey: appNavigatorKey,
       theme: ThemeData(
@@ -90,17 +90,16 @@ class WelcomeScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      child: ClipOval(
-                        child: Image.asset(
-                          'images/animartLOGO.png',
-                          width: 130,
-                          height: 130,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return const Icon(Icons.broken_image,
-                                size: 50, color: Colors.grey);
-                          },
-                        ),
+                      padding: const EdgeInsets.all(8),
+                      child: Image.asset(
+                        'images/animartLOGO.png',
+                        width: 130,
+                        height: 130,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const Icon(Icons.broken_image,
+                              size: 50, color: Colors.grey);
+                        },
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -216,6 +215,7 @@ class WelcomeScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 16),
                 ],
               ),
             ),

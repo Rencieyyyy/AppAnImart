@@ -589,7 +589,12 @@ class _MyOffersPageState extends State<MyOffersPage> {
 
   Widget _thumbPlaceholder() => Container(
         color: const Color(0xFFD6F0E4),
-        child: const Icon(Icons.image_not_supported_outlined,
-            color: Colors.white54, size: 24),
+        alignment: Alignment.center,
+        child: Image.asset(
+          'images/animartLOGO.png',
+          width: 26,
+          height: 26,
+          fit: BoxFit.contain,
+        ),
       );
 }

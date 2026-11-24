@@ -317,7 +317,7 @@ class _BuyerPageState extends State<BuyerPage> {
             name: (row['title'] as String?) ?? 'Untitled',
             price: _formatPrice(priceValue),
             priceValue: priceValue,
-            image: img.isNotEmpty ? img : 'images/chicken.png',
+            image: img.isNotEmpty ? img : 'images/animartLOGO.png',
             images: imgs,
             category: (row['category'] as String?) ?? 'Uncategorized',
             subcategory: ((row['subcategory'] as String?) ?? '').trim(),
@@ -332,7 +332,7 @@ class _BuyerPageState extends State<BuyerPage> {
             id: '${row['id'] ?? ''}',
             sellerId: '${row['seller_id'] ?? ''}',
             createdAt: '${row['created_at'] ?? ''}',
-            sellerTier: tierBySeller['${row['seller_id'] ?? ''}'] ?? 'Free',
+            sellerTier: tierBySeller['${row['seller_id'] ?? ''}'] ?? 'None',
           );
         })
         .where((l) => myId == null || l.sellerId != myId)
@@ -425,9 +425,9 @@ class _BuyerPageState extends State<BuyerPage> {
       }
     }
 
-    // Paid sellers always surface first: Super Premium above Premium above
-    // Free; ties fall back to the chosen sort. Applied on every rebuild, so
-    // newly loaded listings are ranked by subscription immediately.
+    // Sellers with higher placement tiers surface first:
+    // Animart Elite (top) > Animart Pro/Essential (priority) > others.
+    // Ties fall back to the chosen sort.
     list = [...list]
       ..sort((a, b) {
         final r = _tierRank(b) - _tierRank(a);
@@ -438,10 +438,20 @@ class _BuyerPageState extends State<BuyerPage> {
   }
 
   static int _tierRank(_Listing l) {
-    switch (l.sellerTier) {
+    switch (l.sellerTier.trim()) {
+      case 'Animart Elite':
+      case 'Elite':
       case 'Super Premium':
-        return 2;
+        return 3;
+      case 'Animart Pro':
+      case 'Pro':
       case 'Premium':
+      case 'Animart Essential':
+      case 'Essential':
+        return 2;
+      case 'Animart Basic':
+      case 'Basic':
+      case 'Free':
         return 1;
       default:
         return 0;
@@ -2001,9 +2011,15 @@ class _BuyerPageState extends State<BuyerPage> {
           width: width,
           height: height,
           color: const Color(0xFFD6F0E4),
-          child: const Icon(Icons.image_not_supported_outlined,
-              color: Colors.white54, size: 40),
+          alignment: Alignment.center,
+          child: Image.asset(
+            'images/animartLOGO.png',
+            width: 40,
+            height: 40,
+            fit: BoxFit.contain,
+          ),
         );
+    if (path.trim().isEmpty) return placeholder();
     return path.startsWith('http')
         ? Image.network(path,
             width: width,

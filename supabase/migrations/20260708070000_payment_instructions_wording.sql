@@ -12,7 +12,7 @@ update public.app_settings
      '1. Send the exact amount shown to the GCash number above, or scan '
      || 'the QR code in your GCash app.' || E'\n' ||
      '2. Copy the payment reference number from your GCash receipt.' || E'\n' ||
-     '3. Send us that reference number (plus the email of your AniMart '
+     '3. Send us that reference number (plus the email of your AgriMart '
      || 'account) through the Support Chat below.' || E'\n\n' ||
      'An admin will verify your payment and approve your subscription — '
      || 'you will be notified the moment it is approved.',

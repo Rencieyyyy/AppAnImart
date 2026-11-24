@@ -1,4 +1,4 @@
-# ani_mart
+# AniMart
 
 A new Flutter project.
 

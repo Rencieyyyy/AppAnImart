@@ -230,7 +230,7 @@ class _OffersPageState extends State<OffersPage> {
         builder: (_) => ProductDetailPage(
           name: (listing['title'] as String?) ?? 'Untitled',
           price: _formatPeso(price),
-          image: img.isNotEmpty ? img : 'images/chicken.png',
+          image: img.isNotEmpty ? img : 'images/animartLOGO.png',
           images: (listing['image_urls'] as List?)
                   ?.map((e) => '$e')
                   .where((e) => e.trim().isNotEmpty)
@@ -604,7 +604,12 @@ class _OffersPageState extends State<OffersPage> {
 
   Widget _thumbPlaceholder() => Container(
         color: const Color(0xFFD6F0E4),
-        child: const Icon(Icons.image_not_supported_outlined,
-            color: Colors.white54, size: 26),
+        alignment: Alignment.center,
+        child: Image.asset(
+          'images/animartLOGO.png',
+          width: 28,
+          height: 28,
+          fit: BoxFit.contain,
+        ),
       );
 }
