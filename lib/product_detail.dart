@@ -17,11 +17,11 @@ import 'supabase_config.dart';
 class _DragScrollBehavior extends MaterialScrollBehavior {
   @override
   Set<PointerDeviceKind> get dragDevices => {
-        PointerDeviceKind.touch,
-        PointerDeviceKind.mouse,
-        PointerDeviceKind.trackpad,
-        PointerDeviceKind.stylus,
-      };
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.trackpad,
+    PointerDeviceKind.stylus,
+  };
 }
 
 class ProductDetailPage extends StatefulWidget {
@@ -134,8 +134,13 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
   /// Owner edits override the values passed in via the constructor, so the
   /// page reflects a save immediately without re-fetching.
-  String? _editTitle, _editPrice, _editDesc, _editBreed, _editAge,
-      _editWeight, _editCondition;
+  String? _editTitle,
+      _editPrice,
+      _editDesc,
+      _editBreed,
+      _editAge,
+      _editWeight,
+      _editCondition;
 
   /// Whether the owner saved any edits — reported back on pop so list pages
   /// can refresh.
@@ -274,15 +279,13 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   /// whether the listing is reserved for THEM (drives the banner).
   Future<void> _loadTransactions(String listingId) async {
     if (listingId.isEmpty || supabase.auth.currentUser == null) return;
-    final txs =
-        await MarketplaceService.fetchTransactions(asSeller: _isOwner);
+    final txs = await MarketplaceService.fetchTransactions(asSeller: _isOwner);
     if (!mounted) return;
     setState(() {
       if (_isOwner) {
         _txByOffer = {
           for (final t in txs)
-            if (t.listingId == listingId && t.offerId.isNotEmpty)
-              t.offerId: t,
+            if (t.listingId == listingId && t.offerId.isNotEmpty) t.offerId: t,
         };
       } else {
         _myReservations = [
@@ -299,8 +302,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     final id = widget.listingId?.trim() ?? '';
     if (id.isEmpty) return;
     try {
-      final result =
-          await supabase.rpc('listing_stock', params: {'p_listing_id': id});
+      final result = await supabase.rpc(
+        'listing_stock',
+        params: {'p_listing_id': id},
+      );
       final rows = (result as List?) ?? const [];
       if (!mounted || rows.isEmpty) return;
       final row = rows.first as Map<String, dynamic>;
@@ -364,8 +369,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           children: [
             Row(
               children: [
-                const Icon(Icons.handshake_outlined,
-                    color: Color(0xFFE65100), size: 20),
+                const Icon(
+                  Icons.handshake_outlined,
+                  color: Color(0xFFE65100),
+                  size: 20,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -373,9 +381,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     '${_formatPeso(res.agreedPrice)}'
                     '${res.quantity > 1 ? ' for ${res.quantity} pcs' : ''}',
                     style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFFE65100)),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFFE65100),
+                    ),
                   ),
                 ),
               ],
@@ -393,16 +402,21 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 onTap: () => _cancelTx(res),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 14, vertical: 7),
+                    horizontal: 14,
+                    vertical: 7,
+                  ),
                   decoration: BoxDecoration(
                     border: Border.all(color: Colors.red.shade300),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Text('Cancel deal',
-                      style: TextStyle(
-                          color: Colors.red.shade400,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600)),
+                  child: Text(
+                    'Cancel deal',
+                    style: TextStyle(
+                      color: Colors.red.shade400,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -421,8 +435,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
   /// Owner accepts or declines one of this post's offers.
   Future<void> _respondToOffer(Offer offer, {required bool accept}) async {
-    final error =
-        await MarketplaceService.respondToOffer(offer.id, accept: accept);
+    final error = await MarketplaceService.respondToOffer(
+      offer.id,
+      accept: accept,
+    );
     if (!mounted) return;
     if (error != null) {
       _showSnackBar(error);
@@ -444,8 +460,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   Future<void> _loadStock(String listingId) async {
     if (listingId.isEmpty) return;
     try {
-      final result = await supabase
-          .rpc('listing_stock', params: {'p_listing_id': listingId});
+      final result = await supabase.rpc(
+        'listing_stock',
+        params: {'p_listing_id': listingId},
+      );
       final rows = (result as List?) ?? const [];
       if (!mounted || rows.isEmpty) return;
       final row = rows.first as Map<String, dynamic>;
@@ -483,10 +501,13 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         builder: (dialogCtx, setLocal) {
           final total = price * qty;
           return AlertDialog(
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            title: const Text('Buy at asking price',
-                style: TextStyle(fontWeight: FontWeight.bold)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            title: const Text(
+              'Buy at asking price',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -507,20 +528,26 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 if (maxQty > 1)
                   Row(
                     children: [
-                      const Text('Quantity',
-                          style: TextStyle(
-                              fontSize: 13.5, fontWeight: FontWeight.w600)),
+                      const Text(
+                        'Quantity',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                       const Spacer(),
                       IconButton(
-                        onPressed: qty > 1
-                            ? () => setLocal(() => qty--)
-                            : null,
+                        onPressed: qty > 1 ? () => setLocal(() => qty--) : null,
                         icon: const Icon(Icons.remove_circle_outline),
                         color: const Color(0xFF6DBF99),
                       ),
-                      Text('$qty',
-                          style: const TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.w700)),
+                      Text(
+                        '$qty',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                       IconButton(
                         onPressed: qty < maxQty
                             ? () => setLocal(() => qty++)
@@ -533,14 +560,21 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Total',
-                        style: TextStyle(
-                            fontSize: 13.5, fontWeight: FontWeight.w600)),
-                    Text(_formatPeso(total),
-                        style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF1D9E75))),
+                    const Text(
+                      'Total',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      _formatPeso(total),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF1D9E75),
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -548,14 +582,17 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             actions: [
               TextButton(
                 onPressed: sending ? null : () => Navigator.pop(dialogCtx),
-                child: const Text('Cancel',
-                    style: TextStyle(color: Colors.black54)),
+                child: const Text(
+                  'Cancel',
+                  style: TextStyle(color: Colors.black54),
+                ),
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF6DBF99),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
                 onPressed: sending
                     ? null
@@ -573,8 +610,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         if (error == null) {
                           setState(() => _offerSent = true);
                           _showSnackBar(
-                              'Offer sent at the asking price — you\'ll be '
-                              'notified when the seller accepts.');
+                            'Offer sent at the asking price — you\'ll be '
+                            'notified when the seller accepts.',
+                          );
                         } else {
                           _showSnackBar(error);
                         }
@@ -584,10 +622,14 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2.2, color: Colors.white),
+                          strokeWidth: 2.2,
+                          color: Colors.white,
+                        ),
                       )
-                    : const Text('Send offer',
-                        style: TextStyle(color: Colors.white)),
+                    : const Text(
+                        'Send offer',
+                        style: TextStyle(color: Colors.white),
+                      ),
               ),
             ],
           );
@@ -658,7 +700,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 40, height: 4,
+              width: 40,
+              height: 4,
               margin: const EdgeInsets.only(bottom: 16),
               decoration: BoxDecoration(
                 color: Colors.grey.shade300,
@@ -667,13 +710,19 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             ),
             // Owner-only actions ─────────────────────────────────────
             if (_isOwner) ...[
-              _buildSheetOption(Icons.edit_outlined, 'Edit Listing',
-                  const Color(0xFF6DBF99), () {
-                Navigator.pop(context);
-                _showEditListing();
-              }),
               _buildSheetOption(
-                _status == 'active' ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                Icons.edit_outlined,
+                'Edit Listing',
+                const Color(0xFF6DBF99),
+                () {
+                  Navigator.pop(context);
+                  _showEditListing();
+                },
+              ),
+              _buildSheetOption(
+                _status == 'active'
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
                 _status == 'active' ? 'Disable Listing' : 'Enable Listing',
                 Colors.orange,
                 () {
@@ -681,34 +730,62 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   _toggleDisableListing();
                 },
               ),
-              _buildSheetOption(Icons.delete_outline, 'Delete Listing', Colors.red, () {
-                Navigator.pop(context);
-                _confirmDeleteListing();
-              }),
-              const Divider(height: 8),
-              _buildSheetOption(Icons.copy_outlined, 'Copy Link', Colors.black87, () {
-                Navigator.pop(context);
-                Clipboard.setData(ClipboardData(
-                  text: 'https://farm.app/listing/${widget.name.toLowerCase().replaceAll(' ', '-')}',
-                ));
-                _showSnackBar('Link copied to clipboard!');
-              }),
-              if (_status != 'sold')
-                _buildSheetOption(Icons.flag_outlined, 'Mark as Sold', Colors.orange, () {
+              _buildSheetOption(
+                Icons.delete_outline,
+                'Delete Listing',
+                Colors.red,
+                () {
                   Navigator.pop(context);
-                  _markAsSold();
-                }),
+                  _confirmDeleteListing();
+                },
+              ),
+              const Divider(height: 8),
+              _buildSheetOption(
+                Icons.copy_outlined,
+                'Copy Link',
+                Colors.black87,
+                () {
+                  Navigator.pop(context);
+                  Clipboard.setData(
+                    ClipboardData(
+                      text:
+                          'https://farm.app/listing/${widget.name.toLowerCase().replaceAll(' ', '-')}',
+                    ),
+                  );
+                  _showSnackBar('Link copied to clipboard!');
+                },
+              ),
+              if (_status != 'sold')
+                _buildSheetOption(
+                  Icons.flag_outlined,
+                  'Mark as Sold',
+                  Colors.orange,
+                  () {
+                    Navigator.pop(context);
+                    _markAsSold();
+                  },
+                ),
             ],
             // Visitors only get the trust & safety actions.
             if (!_isOwner) ...[
-              _buildSheetOption(Icons.report_outlined, 'Report Listing', Colors.red, () {
-                Navigator.pop(context);
-                _showReportDialog(targetType: 'listing');
-              }),
-              _buildSheetOption(Icons.gavel_outlined, 'Report Seller', Colors.red, () {
-                Navigator.pop(context);
-                _showReportDialog(targetType: 'seller');
-              }),
+              _buildSheetOption(
+                Icons.report_outlined,
+                'Report Listing',
+                Colors.red,
+                () {
+                  Navigator.pop(context);
+                  _showReportDialog(targetType: 'listing');
+                },
+              ),
+              _buildSheetOption(
+                Icons.gavel_outlined,
+                'Report Seller',
+                Colors.red,
+                () {
+                  Navigator.pop(context);
+                  _showReportDialog(targetType: 'seller');
+                },
+              ),
               _buildSheetOption(
                 _isBlocked ? Icons.person_add_alt_1 : Icons.block_outlined,
                 _isBlocked ? 'Unblock Seller' : 'Block Seller',
@@ -725,10 +802,22 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     );
   }
 
-  Widget _buildSheetOption(IconData icon, String label, Color color, VoidCallback onTap) {
+  Widget _buildSheetOption(
+    IconData icon,
+    String label,
+    Color color,
+    VoidCallback onTap,
+  ) {
     return ListTile(
       leading: Icon(icon, color: color),
-      title: Text(label, style: TextStyle(color: color, fontSize: 14, fontWeight: FontWeight.w500)),
+      title: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
       onTap: onTap,
     );
   }
@@ -745,8 +834,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Mark as sold out?',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        title: const Text(
+          'Mark as sold out?',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+        ),
         content: const Text(
           'This sets the stock to 0, hides the listing from buyers, and '
           'declines any pending offers. You can put it back on the market '
@@ -756,14 +847,20 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child:
-                const Text('Cancel', style: TextStyle(color: Colors.black54)),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: Colors.black54),
+            ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF6DBF99)),
+              backgroundColor: const Color(0xFF6DBF99),
+            ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Mark Sold', style: TextStyle(color: Colors.white)),
+            child: const Text(
+              'Mark Sold',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -775,7 +872,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       // which surfaces a readable message here.
       await supabase
           .from('listings')
-          .update({'stock': 0, 'status': 'sold'}).eq('id', id);
+          .update({'stock': 0, 'status': 'sold'})
+          .eq('id', id);
       // Best-effort: give pending bidders closure (fires their notification).
       final uid = supabase.auth.currentUser?.id;
       if (uid != null) {
@@ -786,7 +884,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               .eq('listing_id', id)
               .eq('seller_id', uid)
               .eq('status', 'pending');
-        } catch (_) {/* non-fatal */}
+        } catch (_) {
+          /* non-fatal */
+        }
       }
       if (!mounted) return;
       setState(() {
@@ -799,9 +899,13 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     } catch (e) {
       debugPrint('Mark as sold failed: $e');
       if (mounted) {
-        _showSnackBar(friendlyError(e,
+        _showSnackBar(
+          friendlyError(
+            e,
             action: 'mark_listing_sold',
-            fallback: 'Could not update this listing. Please try again.'));
+            fallback: 'Could not update this listing. Please try again.',
+          ),
+        );
       }
     }
   }
@@ -813,12 +917,17 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     if (id == null) return;
     final newStatus = _status == 'active' ? 'disabled' : 'active';
     try {
-      await supabase.from('listings').update({'status': newStatus}).eq('id', id);
+      await supabase
+          .from('listings')
+          .update({'status': newStatus})
+          .eq('id', id);
       if (!mounted) return;
       setState(() => _status = newStatus);
-      _showSnackBar(newStatus == 'disabled'
-          ? 'Listing disabled. Buyers can no longer see it.'
-          : 'Listing enabled. It\'s visible to buyers again.');
+      _showSnackBar(
+        newStatus == 'disabled'
+            ? 'Listing disabled. Buyers can no longer see it.'
+            : 'Listing enabled. It\'s visible to buyers again.',
+      );
     } catch (e) {
       if (mounted) _showSnackBar('Could not update listing. Please try again.');
     }
@@ -831,15 +940,17 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     if (id.isEmpty) return;
     final titleCtrl = TextEditingController(text: _title);
     final priceCtrl = TextEditingController(
-        text: _priceText.replaceAll(RegExp(r'[^0-9.]'), ''));
+      text: _priceText.replaceAll(RegExp(r'[^0-9.]'), ''),
+    );
     final breedCtrl = TextEditingController(text: _breed);
     final ageCtrl = TextEditingController(text: _age);
     final weightCtrl = TextEditingController(text: _weight);
     final stockCtrl = TextEditingController(text: '${_stock ?? ''}');
     final descCtrl = TextEditingController(text: _description);
     const conditions = ['Good', 'Excellent', 'Fair'];
-    String condition =
-        conditions.contains(_condition) ? _condition : conditions.first;
+    String condition = conditions.contains(_condition)
+        ? _condition
+        : conditions.first;
     bool saving = false;
 
     showModalBottomSheet(
@@ -864,7 +975,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               children: [
                 Center(
                   child: Container(
-                    width: 40, height: 4,
+                    width: 40,
+                    height: 4,
                     decoration: BoxDecoration(
                       color: Colors.grey.shade300,
                       borderRadius: BorderRadius.circular(2),
@@ -872,15 +984,21 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text('Edit Listing',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                const Text(
+                  'Edit Listing',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
                 const SizedBox(height: 16),
                 _editField(titleCtrl, 'Title'),
                 const SizedBox(height: 12),
-                _editField(priceCtrl, 'Price',
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    prefixText: '₱ '),
+                _editField(
+                  priceCtrl,
+                  'Price',
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  prefixText: '₱ ',
+                ),
                 const SizedBox(height: 12),
                 _editField(breedCtrl, 'Breed'),
                 const SizedBox(height: 12),
@@ -888,8 +1006,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 const SizedBox(height: 12),
                 _editField(weightCtrl, 'Weight (e.g. 1.5 kg)'),
                 const SizedBox(height: 12),
-                _editField(stockCtrl, 'Stock (quantity available)',
-                    keyboardType: TextInputType.number),
+                _editField(
+                  stockCtrl,
+                  'Stock (quantity available)',
+                  keyboardType: TextInputType.number,
+                ),
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -901,11 +1022,14 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     child: DropdownButton<String>(
                       isExpanded: true,
                       value: condition,
-                      icon: const Icon(Icons.keyboard_arrow_down,
-                          color: Colors.black38),
+                      icon: const Icon(
+                        Icons.keyboard_arrow_down,
+                        color: Colors.black38,
+                      ),
                       items: conditions
-                          .map((c) =>
-                              DropdownMenuItem(value: c, child: Text(c)))
+                          .map(
+                            (c) => DropdownMenuItem(value: c, child: Text(c)),
+                          )
                           .toList(),
                       onChanged: (val) =>
                           setSheet(() => condition = val ?? condition),
@@ -923,58 +1047,68 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         ? null
                         : () async {
                             final title = titleCtrl.text.trim();
-                            final priceValue =
-                                num.tryParse(priceCtrl.text.trim());
-                            final stockValue =
-                                int.tryParse(stockCtrl.text.trim());
+                            final priceValue = num.tryParse(
+                              priceCtrl.text.trim(),
+                            );
+                            final stockValue = int.tryParse(
+                              stockCtrl.text.trim(),
+                            );
                             if (title.isEmpty ||
                                 priceValue == null ||
                                 stockValue == null ||
                                 stockValue < 0) {
-                              showTopMessage(sheetCtx,
-                                  'Please enter a valid title, price and stock.');
+                              showTopMessage(
+                                sheetCtx,
+                                'Please enter a valid title, price and stock.',
+                              );
                               return;
                             }
                             // Restocking a sold listing puts it back online —
                             // make that an explicit choice, never a silent
                             // side effect of saving other edits.
-                            final relist =
-                                _status == 'sold' && stockValue > 0;
+                            final relist = _status == 'sold' && stockValue > 0;
                             if (relist) {
                               final ok = await showDialog<bool>(
                                 context: sheetCtx,
                                 builder: (ctx) => AlertDialog(
                                   shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16)),
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
                                   title: const Text(
                                     'Put this listing back on the market?',
                                     style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 16),
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                    ),
                                   ),
                                   content: Text(
                                     'It will become visible to buyers again '
                                     'with $stockValue in stock.',
                                     style: const TextStyle(
-                                        fontSize: 13, color: Colors.black54),
+                                      fontSize: 13,
+                                      color: Colors.black54,
+                                    ),
                                   ),
                                   actions: [
                                     TextButton(
                                       onPressed: () =>
                                           Navigator.pop(ctx, false),
-                                      child: const Text('Cancel',
-                                          style: TextStyle(
-                                              color: Colors.black54)),
+                                      child: const Text(
+                                        'Cancel',
+                                        style: TextStyle(color: Colors.black54),
+                                      ),
                                     ),
                                     ElevatedButton(
                                       style: ElevatedButton.styleFrom(
-                                          backgroundColor:
-                                              const Color(0xFF6DBF99)),
-                                      onPressed: () =>
-                                          Navigator.pop(ctx, true),
-                                      child: const Text('Relist',
-                                          style:
-                                              TextStyle(color: Colors.white)),
+                                        backgroundColor: const Color(
+                                          0xFF6DBF99,
+                                        ),
+                                      ),
+                                      onPressed: () => Navigator.pop(ctx, true),
+                                      child: const Text(
+                                        'Relist',
+                                        style: TextStyle(color: Colors.white),
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -983,27 +1117,34 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                             }
                             setSheet(() => saving = true);
                             try {
-                              await supabase.from('listings').update({
-                                'title': title,
-                                'price': priceValue,
-                                'breed': breedCtrl.text.trim(),
-                                'age': ageCtrl.text.trim(),
-                                'weight': weightCtrl.text.trim(),
-                                'stock': stockValue,
-                                'condition': condition,
-                                'description': descCtrl.text.trim(),
-                                if (relist) 'status': 'active',
-                              }).eq('id', id);
+                              await supabase
+                                  .from('listings')
+                                  .update({
+                                    'title': title,
+                                    'price': priceValue,
+                                    'breed': breedCtrl.text.trim(),
+                                    'age': ageCtrl.text.trim(),
+                                    'weight': weightCtrl.text.trim(),
+                                    'stock': stockValue,
+                                    'condition': condition,
+                                    'description': descCtrl.text.trim(),
+                                    if (relist) 'status': 'active',
+                                  })
+                                  .eq('id', id);
                             } catch (e) {
                               debugPrint('Listing edit failed: $e');
                               if (sheetCtx.mounted) {
                                 setSheet(() => saving = false);
                                 showTopMessage(
-                                    sheetCtx,
-                                    friendlyError(e,
-                                        action: 'edit_listing',
-                                        fallback: 'Could not save your '
-                                            'changes. Please try again.'));
+                                  sheetCtx,
+                                  friendlyError(
+                                    e,
+                                    action: 'edit_listing',
+                                    fallback:
+                                        'Could not save your '
+                                        'changes. Please try again.',
+                                  ),
+                                );
                               }
                               return;
                             }
@@ -1021,26 +1162,36 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               _edited = true;
                             });
                             if (sheetCtx.mounted) Navigator.pop(sheetCtx);
-                            _showSnackBar(relist
-                                ? 'Listing updated — it\'s back online for buyers.'
-                                : 'Listing updated.');
+                            _showSnackBar(
+                              relist
+                                  ? 'Listing updated — it\'s back online for buyers.'
+                                  : 'Listing updated.',
+                            );
                           },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF6DBF99),
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(30)),
+                        borderRadius: BorderRadius.circular(30),
+                      ),
                     ),
                     child: saving
                         ? const SizedBox(
-                            width: 22, height: 22,
+                            width: 22,
+                            height: 22,
                             child: CircularProgressIndicator(
-                                strokeWidth: 2.5, color: Colors.white),
+                              strokeWidth: 2.5,
+                              color: Colors.white,
+                            ),
                           )
-                        : const Text('Save Changes',
+                        : const Text(
+                            'Save Changes',
                             style: TextStyle(
-                                fontSize: 15, fontWeight: FontWeight.w600)),
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                   ),
                 ),
               ],
@@ -1051,10 +1202,13 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     );
   }
 
-  Widget _editField(TextEditingController controller, String hint,
-      {TextInputType keyboardType = TextInputType.text,
-      String? prefixText,
-      int maxLines = 1}) {
+  Widget _editField(
+    TextEditingController controller,
+    String hint, {
+    TextInputType keyboardType = TextInputType.text,
+    String? prefixText,
+    int maxLines = 1,
+  }) {
     return Container(
       decoration: BoxDecoration(
         border: Border.all(color: Colors.grey.shade300),
@@ -1071,8 +1225,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           labelStyle: const TextStyle(color: Colors.black45, fontSize: 13),
           hintStyle: const TextStyle(color: Colors.black38, fontSize: 14),
           border: InputBorder.none,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 12,
+          ),
         ),
       ),
     );
@@ -1091,7 +1247,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Delete Listing', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Delete Listing',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
         content: const Text(
           'This will permanently remove this listing. This action cannot be undone.',
           style: TextStyle(fontSize: 13, color: Colors.black54),
@@ -1099,7 +1258,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel', style: TextStyle(color: Colors.black54)),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: Colors.black54),
+            ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
@@ -1144,7 +1306,13 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     final TextEditingController detailsController = TextEditingController();
     final List<String> reasons = isSeller
         ? ['Fraud / scam', 'Poor communication', 'Misleading listings', 'Other']
-        : ['Prohibited animal', 'Misleading info', 'Wrong category', 'Spam', 'Other'];
+        : [
+            'Prohibited animal',
+            'Misleading info',
+            'Wrong category',
+            'Spam',
+            'Other',
+          ];
     String selectedReason = reasons.first;
     bool submitting = false;
 
@@ -1152,9 +1320,13 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       context: context,
       builder: (dialogCtx) => StatefulBuilder(
         builder: (dialogCtx, setLocalState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Text(isSeller ? 'Report Seller' : 'Report Listing',
-              style: const TextStyle(fontWeight: FontWeight.bold)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Text(
+            isSeller ? 'Report Seller' : 'Report Listing',
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1180,15 +1352,18 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 maxLines: 3,
                 decoration: InputDecoration(
                   hintText: 'Additional details (optional)...',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
               ),
             ],
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(dialogCtx),
-                child: const Text('Cancel')),
+              onPressed: () => Navigator.pop(dialogCtx),
+              child: const Text('Cancel'),
+            ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
               onPressed: submitting
@@ -1204,10 +1379,15 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       );
                       if (!dialogCtx.mounted) return;
                       Navigator.pop(dialogCtx);
-                      _showSnackBar(error ??
-                          'Report submitted. Our team will review it. Thank you.');
+                      _showSnackBar(
+                        error ??
+                            'Report submitted. Our team will review it. Thank you.',
+                      );
                     },
-              child: const Text('Submit Report', style: TextStyle(color: Colors.white)),
+              child: const Text(
+                'Submit Report',
+                style: TextStyle(color: Colors.white),
+              ),
             ),
           ],
         ),
@@ -1238,9 +1418,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     );
     if (!mounted) return;
     setState(() => _isBlocked = nowBlocked);
-    _showSnackBar(nowBlocked
-        ? 'Seller blocked. Their listings are now hidden.'
-        : 'Seller unblocked.');
+    _showSnackBar(
+      nowBlocked
+          ? 'Seller blocked. Their listings are now hidden.'
+          : 'Seller unblocked.',
+    );
   }
 
   /// Guard for buyer actions: returns false (and nudges the user to unblock)
@@ -1249,7 +1431,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   bool _blockedGuard() {
     if (_isBlocked) {
       _showSnackBar(
-          "You've blocked this seller. Unblock them to message, offer, or buy.");
+        "You've blocked this seller. Unblock them to message, offer, or buy.",
+      );
       return true;
     }
     return false;
@@ -1287,14 +1470,17 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             child: OutlinedButton.icon(
               onPressed: _toggleBlockSeller,
               icon: const Icon(Icons.person_add_alt_1, size: 18),
-              label: const Text('Unblock Seller',
-                  style: TextStyle(fontWeight: FontWeight.w600)),
+              label: const Text(
+                'Unblock Seller',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
               style: OutlinedButton.styleFrom(
                 foregroundColor: const Color(0xFF6DBF99),
                 side: const BorderSide(color: Color(0xFF6DBF99)),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
             ),
           ),
@@ -1334,16 +1520,20 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   color: Color(0xFF3AA876),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.chat_bubble,
-                    size: 13, color: Colors.white),
+                child: const Icon(
+                  Icons.chat_bubble,
+                  size: 13,
+                  color: Colors.white,
+                ),
               ),
               const SizedBox(width: 8),
               const Text(
                 'Message seller',
                 style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF1A2E22)),
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF1A2E22),
+                ),
               ),
             ],
           ),
@@ -1368,20 +1558,23 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       isDense: true,
                       border: InputBorder.none,
                       hintText: 'Ask the seller a question…',
-                      hintStyle:
-                          TextStyle(color: Colors.black38, fontSize: 13.5),
+                      hintStyle: TextStyle(
+                        color: Colors.black38,
+                        fontSize: 13.5,
+                      ),
                       contentPadding: EdgeInsets.symmetric(vertical: 10),
                     ),
                     style: const TextStyle(
-                        fontSize: 13.5, color: Color(0xFF1A2E22)),
+                      fontSize: 13.5,
+                      color: Color(0xFF1A2E22),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 6),
                 SizedBox(
                   height: 36,
                   child: ElevatedButton(
-                    onPressed:
-                        _sendingQuickMessage ? null : _sendQuickMessage,
+                    onPressed: _sendingQuickMessage ? null : _sendQuickMessage,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF3AA876),
                       foregroundColor: Colors.white,
@@ -1389,19 +1582,25 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(horizontal: 18),
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20)),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
                     ),
                     child: _sendingQuickMessage
                         ? const SizedBox(
                             width: 15,
                             height: 15,
                             child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white),
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
                           )
-                        : const Text('Send',
+                        : const Text(
+                            'Send',
                             style: TextStyle(
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700)),
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                   ),
                 ),
               ],
@@ -1434,8 +1633,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     final text = _quickMessageCtrl.text.trim();
     setState(() => _sendingQuickMessage = true);
     try {
-      final cid = await ChatService.startConversation(sellerId,
-          listingId: widget.listingId?.trim());
+      final cid = await ChatService.startConversation(
+        sellerId,
+        listingId: widget.listingId?.trim(),
+      );
       if (text.isNotEmpty) {
         await ChatService.sendMessage(cid, body: text);
       }
@@ -1456,9 +1657,13 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     } catch (e) {
       debugPrint('Quick message failed: $e');
       if (!mounted) return;
-      _showSnackBar(friendlyError(e,
+      _showSnackBar(
+        friendlyError(
+          e,
           action: 'quick_message_seller',
-          fallback: 'Could not send your message. Please try again.'));
+          fallback: 'Could not send your message. Please try again.',
+        ),
+      );
     } finally {
       if (mounted) setState(() => _sendingQuickMessage = false);
     }
@@ -1483,8 +1688,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       return;
     }
     final TextEditingController offerController = TextEditingController();
-    final TextEditingController qtyController =
-        TextEditingController(text: '1');
+    final TextEditingController qtyController = TextEditingController(
+      text: '1',
+    );
     final TextEditingController noteController = TextEditingController();
     bool sending = false;
 
@@ -1498,16 +1704,23 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             borderRadius: BorderRadius.circular(10),
             borderSide: const BorderSide(color: Color(0xFF6DBF99)),
           ),
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 12,
+          ),
         );
 
     showDialog(
       context: context,
       builder: (dialogCtx) => StatefulBuilder(
         builder: (dialogCtx, setLocalState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text('Make an Offer', style: TextStyle(fontWeight: FontWeight.bold)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Text(
+            'Make an Offer',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1521,8 +1734,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               TextField(
                 controller: offerController,
                 keyboardType: TextInputType.number,
-                decoration:
-                    fieldDecoration('Your total offer', prefix: '₱ '),
+                decoration: fieldDecoration('Your total offer', prefix: '₱ '),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -1535,38 +1747,43 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 controller: noteController,
                 maxLines: 2,
                 maxLength: 200,
-                decoration:
-                    fieldDecoration('Message to the seller (optional)'),
+                decoration: fieldDecoration('Message to the seller (optional)'),
               ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: sending ? null : () => Navigator.pop(dialogCtx),
-              child: const Text('Cancel', style: TextStyle(color: Colors.black54)),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: Colors.black54),
+              ),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF6DBF99),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
               onPressed: sending
                   ? null
                   : () async {
-                      final amount =
-                          double.tryParse(offerController.text.trim());
+                      final amount = double.tryParse(
+                        offerController.text.trim(),
+                      );
                       if (amount == null || amount <= 0) {
                         _showSnackBar('Please enter a valid offer amount.');
                         return;
                       }
-                      final qty =
-                          int.tryParse(qtyController.text.trim()) ?? 1;
+                      final qty = int.tryParse(qtyController.text.trim()) ?? 1;
                       if (qty < 1 ||
                           (_available != null &&
                               _available! > 0 &&
                               qty > _available!)) {
                         _showSnackBar(
-                            'Please enter a quantity between 1 and ${_available ?? qty}.');
+                          'Please enter a quantity between 1 and ${_available ?? qty}.',
+                        );
                         return;
                       }
                       setLocalState(() => sending = true);
@@ -1584,7 +1801,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       if (error == null) {
                         setState(() => _offerSent = true);
                         _showSnackBar(
-                            'Offer of ${_formatPeso(amount)} sent to seller!');
+                          'Offer of ${_formatPeso(amount)} sent to seller!',
+                        );
                       } else {
                         _showSnackBar(error);
                       }
@@ -1594,9 +1812,14 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
-                          strokeWidth: 2.2, color: Colors.white),
+                        strokeWidth: 2.2,
+                        color: Colors.white,
+                      ),
                     )
-                  : const Text('Send Offer', style: TextStyle(color: Colors.white)),
+                  : const Text(
+                      'Send Offer',
+                      style: TextStyle(color: Colors.white),
+                    ),
             ),
           ],
         ),
@@ -1657,10 +1880,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => SellerReviewsPage(
-          sellerId: sellerId,
-          sellerName: _sellerName,
-        ),
+        builder: (context) =>
+            SellerReviewsPage(sellerId: sellerId, sellerName: _sellerName),
       ),
     ).then((_) => _loadMarketplaceState());
   }
@@ -1695,15 +1916,17 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final info = _details[widget.name] ?? {
-      'breed': 'Unknown',
-      'age': 'Unknown',
-      'weight': 'Unknown',
-      'location': 'Unknown',
-      'seller': 'Unknown',
-      'sellerJoined': 'Joined in 2024',
-      'description': 'No description available.',
-    };
+    final info =
+        _details[widget.name] ??
+        {
+          'breed': 'Unknown',
+          'age': 'Unknown',
+          'weight': 'Unknown',
+          'location': 'Unknown',
+          'seller': 'Unknown',
+          'sellerJoined': 'Joined in 2024',
+          'description': 'No description available.',
+        };
 
     final fullDescription = _description;
     final shortDescription = fullDescription.length > 100
@@ -1719,20 +1942,32 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             children: [
               // ── Top Bar ─────────────────────────────────────────
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     IconButton(
-                      onPressed: () =>
-                          Navigator.of(context).maybePop(_edited ? 'updated' : null),
-                      icon: const Icon(Icons.close, color: Colors.black87, size: 26),
+                      onPressed: () => Navigator.of(
+                        context,
+                      ).maybePop(_edited ? 'updated' : null),
+                      icon: const Icon(
+                        Icons.close,
+                        color: Colors.black87,
+                        size: 26,
+                      ),
                       padding: EdgeInsets.zero,
                       alignment: Alignment.centerLeft,
                     ),
                     GestureDetector(
                       onTap: _showMoreOptions,
-                      child: const Icon(Icons.more_horiz, color: Colors.black87, size: 24),
+                      child: const Icon(
+                        Icons.more_horiz,
+                        color: Colors.black87,
+                        size: 24,
+                      ),
                     ),
                   ],
                 ),
@@ -1749,8 +1984,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         child: PageView.builder(
                           controller: _imageController,
                           itemCount: _images.length,
-                          onPageChanged: (i) => setState(() => _currentImage = i),
-                          itemBuilder: (context, index) => _carouselImage(_images[index]),
+                          onPageChanged: (i) =>
+                              setState(() => _currentImage = i),
+                          itemBuilder: (context, index) =>
+                              _carouselImage(_images[index]),
                         ),
                       ),
               ),
@@ -1769,7 +2006,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       width: active ? 18 : 8,
                       height: 8,
                       decoration: BoxDecoration(
-                        color: active ? const Color(0xFF6DBF99) : Colors.grey.shade300,
+                        color: active
+                            ? const Color(0xFF6DBF99)
+                            : Colors.grey.shade300,
                         borderRadius: BorderRadius.circular(4),
                       ),
                     );
@@ -1784,23 +2023,40 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_title,
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.black87),
+                    Text(
+                      _title,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
                     ),
                     const SizedBox(height: 4),
-                    Text(_priceText,
-                      style: const TextStyle(fontSize: 16, color: Colors.black87, fontWeight: FontWeight.w500),
+                    Text(
+                      _priceText,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        color: Colors.black87,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        Text(_postAge,
-                          style: const TextStyle(fontSize: 12, color: Colors.black45),
+                        Text(
+                          _postAge,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.black45,
+                          ),
                         ),
                         if (_status != 'active') ...[
                           const SizedBox(width: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: Colors.orange.shade50,
                               borderRadius: BorderRadius.circular(4),
@@ -1809,9 +2065,13 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               _status == 'sold'
                                   ? 'Sold'
                                   : _status == 'reserved'
-                                      ? 'Reserved'
-                                      : 'Disabled',
-                              style: const TextStyle(fontSize: 10, color: Colors.orange, fontWeight: FontWeight.w600),
+                                  ? 'Reserved'
+                                  : 'Disabled',
+                              style: const TextStyle(
+                                fontSize: 10,
+                                color: Colors.orange,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ],
@@ -1836,30 +2096,41 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.storefront_outlined,
-                            color: Color(0xFF1D9E75), size: 20),
+                        const Icon(
+                          Icons.storefront_outlined,
+                          color: Color(0xFF1D9E75),
+                          size: 20,
+                        ),
                         const SizedBox(width: 10),
                         const Expanded(
-                          child: Text('This is your listing.',
-                              style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF1A2E22))),
+                          child: Text(
+                            'This is your listing.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF1A2E22),
+                            ),
+                          ),
                         ),
                         GestureDetector(
                           onTap: _showEditListing,
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 6),
+                              horizontal: 14,
+                              vertical: 6,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFF6DBF99),
                               borderRadius: BorderRadius.circular(20),
                             ),
-                            child: const Text('Edit',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600)),
+                            child: const Text(
+                              'Edit',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -1917,15 +2188,19 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       onPressed: _buyAtAskingPrice,
                       icon: const Icon(Icons.shopping_bag_outlined, size: 18),
                       label: Text(
-                          'Buy at asking price — ${_formatPeso(_askingPrice!)}',
-                          style: const TextStyle(
-                              fontSize: 14, fontWeight: FontWeight.w600)),
+                        'Buy at asking price — ${_formatPeso(_askingPrice!)}',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF6DBF99),
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14)),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
                     ),
                   ),
@@ -1948,7 +2223,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     // actions until unblocked.
                     if (!_isOwner && !_isBlocked && _status == 'active')
                       _buildActionButton(
-                        icon: _offerSent ? Icons.pan_tool : Icons.pan_tool_outlined,
+                        icon: _offerSent
+                            ? Icons.pan_tool
+                            : Icons.pan_tool_outlined,
                         color: _offerSent ? const Color(0xFF6DBF99) : null,
                         onTap: _showMakeOfferDialog,
                         tooltip: 'Make Offer',
@@ -1960,7 +2237,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     ),
                     if (!_isOwner && !_isBlocked)
                       _buildActionButton(
-                        icon: _isFavorited ? Icons.favorite : Icons.favorite_border,
+                        icon: _isFavorited
+                            ? Icons.favorite
+                            : Icons.favorite_border,
                         color: _isFavorited ? Colors.red : null,
                         onTap: _toggleFavorite,
                         tooltip: _isFavorited ? 'Unfavorite' : 'Favorite',
@@ -1980,15 +2259,26 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Description',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.black87),
+                        const Text(
+                          'Description',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
                         ),
                         if (fullDescription.length > 100)
                           GestureDetector(
-                            onTap: () => setState(() => _isDescriptionExpanded = !_isDescriptionExpanded),
+                            onTap: () => setState(
+                              () => _isDescriptionExpanded =
+                                  !_isDescriptionExpanded,
+                            ),
                             child: Text(
                               _isDescriptionExpanded ? 'See less' : 'See more',
-                              style: const TextStyle(fontSize: 13, color: Color(0xFF6DBF99)),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: Color(0xFF6DBF99),
+                              ),
                             ),
                           ),
                       ],
@@ -1997,11 +2287,19 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     AnimatedCrossFade(
                       firstChild: Text(
                         shortDescription,
-                        style: const TextStyle(fontSize: 13, color: Colors.black54, height: 1.5),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.black54,
+                          height: 1.5,
+                        ),
                       ),
                       secondChild: Text(
                         fullDescription,
-                        style: const TextStyle(fontSize: 13, color: Colors.black54, height: 1.5),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.black54,
+                          height: 1.5,
+                        ),
                       ),
                       crossFadeState: _isDescriptionExpanded
                           ? CrossFadeState.showSecond
@@ -2019,85 +2317,127 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               // listing." banner already says whose post it is, and a
               // "Visit" button to your own profile makes no sense.
               if (!_isOwner) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Seller',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.black87),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Container(
-                          width: 40, height: 40,
-                          decoration: const BoxDecoration(color: Color(0xFFD6F0E4), shape: BoxShape.circle),
-                          child: const Icon(Icons.person, color: Color(0xFF6DBF99), size: 22),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Seller',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(_sellerName,
-                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.black87),
-                              ),
-                              GestureDetector(
-                                onTap: _openSellerReviews,
-                                child: Row(
-                                  children: [
-                                    const Icon(Icons.star_rounded,
-                                        color: Color(0xFFFFB300), size: 14),
-                                    const SizedBox(width: 2),
-                                    Text(
-                                      _sellerRating.hasReviews
-                                          ? '${_sellerRating.average.toStringAsFixed(1)} (${_sellerRating.count})'
-                                          : 'No reviews yet',
-                                      style: const TextStyle(
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFD6F0E4),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.person,
+                              color: Color(0xFF6DBF99),
+                              size: 22,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _sellerName,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                                GestureDetector(
+                                  onTap: _openSellerReviews,
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.star_rounded,
+                                        color: Color(0xFFFFB300),
+                                        size: 14,
+                                      ),
+                                      const SizedBox(width: 2),
+                                      Text(
+                                        _sellerRating.hasReviews
+                                            ? '${_sellerRating.average.toStringAsFixed(1)} (${_sellerRating.count})'
+                                            : 'No reviews yet',
+                                        style: const TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
-                                          color: Colors.black54),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    const Text('· See reviews',
+                                          color: Colors.black54,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      const Text(
+                                        '· See reviews',
                                         style: TextStyle(
-                                            fontSize: 11,
-                                            color: Color(0xFF6DBF99),
-                                            fontWeight: FontWeight.w600)),
-                                  ],
+                                          fontSize: 11,
+                                          color: Color(0xFF6DBF99),
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Text(
+                                  'Member since ${info['sellerJoined']}',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.black45,
+                                  ),
+                                ),
+                                if (info.containsKey('breederSince'))
+                                  Text(
+                                    'Breeder since ${info['breederSince']}',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: Color(0xFF6DBF99),
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: _visitSeller,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF6DBF99),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: const Text(
+                                'Visit',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
-                              Text('Member since ${info['sellerJoined']}',
-                                style: const TextStyle(fontSize: 11, color: Colors.black45),
-                              ),
-                              if (info.containsKey('breederSince'))
-                                Text('Breeder since ${info['breederSince']}',
-                                  style: const TextStyle(fontSize: 11, color: Color(0xFF6DBF99), fontWeight: FontWeight.w500),
-                              ),
-                            ],
-                          ),
-                        ),
-                        GestureDetector(
-                          onTap: _visitSeller,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF6DBF99),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: const Text('Visit',
-                              style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
 
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
               ],
 
               // ── Details ──────────────────────────────────────────
@@ -2106,40 +2446,64 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Details',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.black87),
+                    const Text(
+                      'Details',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
                     ),
                     const SizedBox(height: 8),
-                    _buildDetailRow(Icons.pets_outlined,           'Breed',     _breed),
-                    const SizedBox(height: 6),
-                    _buildDetailRow(Icons.cake_outlined,           'Age',       _age),
-                    const SizedBox(height: 6),
-                    _buildDetailRow(Icons.monitor_weight_outlined, 'Weight',    _weight),
+                    if (_breed.trim().isNotEmpty) ...[
+                      _buildDetailRow(Icons.pets_outlined, 'Breed', _breed),
+                      const SizedBox(height: 6),
+                    ],
+                    if (_age.trim().isNotEmpty) ...[
+                      _buildDetailRow(Icons.cake_outlined, 'Age', _age),
+                      const SizedBox(height: 6),
+                    ],
+                    if (_weight.trim().isNotEmpty) ...[
+                      _buildDetailRow(
+                        Icons.monitor_weight_outlined,
+                        'Weight',
+                        _weight,
+                      ),
+                    ],
                     if (_available != null) ...[
                       const SizedBox(height: 6),
                       _buildDetailRow(
-                          Icons.inventory_2_outlined,
-                          'Stock',
-                          // The owner sees their real total (plus how many are
-                          // tied up in deals); buyers see what's still free.
-                          _isOwner
-                              ? (_reservedQty > 0
+                        Icons.inventory_2_outlined,
+                        'Stock',
+                        // The owner sees their real total (plus how many are
+                        // tied up in deals); buyers see what's still free.
+                        _isOwner
+                            ? (_reservedQty > 0
                                   ? '$_stock in stock · $_reservedQty reserved'
                                   : '$_stock in stock')
-                              : _stock == 0
-                                  ? 'Out of stock'
-                                  : _available == 0
-                                      ? 'Fully reserved'
-                                      : '$_available available',
-                          valueColor: (!_isOwner && _available == 0)
-                              ? Colors.red
-                              : Colors.black54),
+                            : _stock == 0
+                            ? 'Out of stock'
+                            : _available == 0
+                            ? 'Fully reserved'
+                            : '$_available available',
+                        valueColor: (!_isOwner && _available == 0)
+                            ? Colors.red
+                            : Colors.black54,
+                      ),
                     ],
                     const SizedBox(height: 6),
-                    _buildDetailRow(Icons.location_on_outlined,    'Location',  _location,
-                        valueColor: const Color(0xFF6DBF99)),
+                    _buildDetailRow(
+                      Icons.location_on_outlined,
+                      'Location',
+                      _location,
+                      valueColor: const Color(0xFF6DBF99),
+                    ),
                     const SizedBox(height: 6),
-                    _buildDetailRow(Icons.check_circle_outline,    'Condition', _condition),
+                    _buildDetailRow(
+                      Icons.check_circle_outline,
+                      'Condition',
+                      _condition,
+                    ),
                   ],
                 ),
               ),
@@ -2179,8 +2543,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   /// Tappable header that shows/hides the offer rows. Collapsed, it still
   /// reports how many offers are waiting on the seller.
   Widget _buildOffersHeader() {
-    final pending =
-        _listingOffers.where((o) => o.status == 'pending').length;
+    final pending = _listingOffers.where((o) => o.status == 'pending').length;
     final open = _offersOpen;
     return InkWell(
       onTap: () => setState(() => _offersExpanded = !open),
@@ -2189,8 +2552,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         padding: const EdgeInsets.symmetric(vertical: 2),
         child: Row(
           children: [
-            const Icon(Icons.pan_tool_outlined,
-                color: Color(0xFF1D9E75), size: 18),
+            const Icon(
+              Icons.pan_tool_outlined,
+              color: Color(0xFF1D9E75),
+              size: 18,
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -2199,21 +2565,28 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.black87),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.black87,
+                ),
               ),
             ),
-            Text(open ? 'Hide' : 'Show',
-                style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF1D9E75))),
+            Text(
+              open ? 'Hide' : 'Show',
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF1D9E75),
+              ),
+            ),
             AnimatedRotation(
               turns: open ? 0.5 : 0,
               duration: const Duration(milliseconds: 180),
-              child: const Icon(Icons.keyboard_arrow_down_rounded,
-                  color: Color(0xFF1D9E75), size: 22),
+              child: const Icon(
+                Icons.keyboard_arrow_down_rounded,
+                color: Color(0xFF1D9E75),
+                size: 22,
+              ),
             ),
           ],
         ),
@@ -2234,13 +2607,20 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             width: 36,
             height: 36,
             decoration: const BoxDecoration(
-                color: Color(0xFFD6F0E4), shape: BoxShape.circle),
+              color: Color(0xFFD6F0E4),
+              shape: BoxShape.circle,
+            ),
             clipBehavior: Clip.antiAlias,
             child: offer.buyerAvatar.isNotEmpty
-                ? Image.network(offer.buyerAvatar,
+                ? Image.network(
+                    offer.buyerAvatar,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, e, s) => const Icon(Icons.person,
-                        color: Color(0xFF6DBF99), size: 20))
+                    errorBuilder: (_, e, s) => const Icon(
+                      Icons.person,
+                      color: Color(0xFF6DBF99),
+                      size: 20,
+                    ),
+                  )
                 : const Icon(Icons.person, color: Color(0xFF6DBF99), size: 20),
           ),
           const SizedBox(width: 10),
@@ -2251,28 +2631,36 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(offer.buyerName,
-                    maxLines: 1,
+                Text(
+                  offer.buyerName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.black87,
+                  ),
+                ),
+                Text(
+                  'Offered ${_formatPeso(offer.amount)}'
+                  '${offer.quantity > 1 ? ' for ${offer.quantity} pcs' : ''}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF1D9E75),
+                  ),
+                ),
+                if (offer.note.isNotEmpty)
+                  Text(
+                    '“${offer.note}”',
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.black87)),
-                Text(
-                    'Offered ${_formatPeso(offer.amount)}'
-                    '${offer.quantity > 1 ? ' for ${offer.quantity} pcs' : ''}',
-                    style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF1D9E75))),
-                if (offer.note.isNotEmpty)
-                  Text('“${offer.note}”',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 11,
-                          fontStyle: FontStyle.italic,
-                          color: Colors.black38)),
+                      fontSize: 11,
+                      fontStyle: FontStyle.italic,
+                      color: Colors.black38,
+                    ),
+                  ),
                 const SizedBox(height: 8),
                 _buildOfferActions(offer, tx, isPending),
               ],
@@ -2290,17 +2678,25 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     if (tx != null && tx.isReserved) {
       // Live deal: finish it or free the listing back up.
       children = [
-        _offerActionButton('Complete',
-            filled: true, onTap: () => _completeTx(tx)),
-        _offerActionButton('Cancel',
-            filled: false, onTap: () => _cancelTx(tx)),
+        _offerActionButton(
+          'Complete',
+          filled: true,
+          onTap: () => _completeTx(tx),
+        ),
+        _offerActionButton('Cancel', filled: false, onTap: () => _cancelTx(tx)),
       ];
     } else if (isPending) {
       children = [
-        _offerActionButton('Accept',
-            filled: true, onTap: () => _respondToOffer(offer, accept: true)),
-        _offerActionButton('Decline',
-            filled: false, onTap: () => _respondToOffer(offer, accept: false)),
+        _offerActionButton(
+          'Accept',
+          filled: true,
+          onTap: () => _respondToOffer(offer, accept: true),
+        ),
+        _offerActionButton(
+          'Decline',
+          filled: false,
+          onTap: () => _respondToOffer(offer, accept: false),
+        ),
       ];
     } else {
       // Deal state wins over the raw offer state.
@@ -2331,17 +2727,25 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             color: bg,
             borderRadius: BorderRadius.circular(20),
           ),
-          child: Text(label,
-              style: TextStyle(
-                  fontSize: 11, fontWeight: FontWeight.bold, color: fg)),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: fg,
+            ),
+          ),
         ),
       ];
     }
     return Wrap(spacing: 6, runSpacing: 6, children: children);
   }
 
-  Widget _offerActionButton(String label,
-      {required bool filled, required VoidCallback onTap}) {
+  Widget _offerActionButton(
+    String label, {
+    required bool filled,
+    required VoidCallback onTap,
+  }) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -2351,47 +2755,66 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           border: filled ? null : Border.all(color: Colors.red.shade300),
           borderRadius: BorderRadius.circular(20),
         ),
-        child: Text(label,
-            style: TextStyle(
-                color: filled ? Colors.white : Colors.red.shade400,
-                fontSize: 12,
-                fontWeight: FontWeight.w600)),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: filled ? Colors.white : Colors.red.shade400,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
     );
   }
 
   Widget _imageFallback() => Container(
-        color: const Color(0xFFD6F0E4),
-        alignment: Alignment.center,
-        child: Image.asset(
-          'images/animartLOGO.png',
-          width: 72,
-          height: 72,
-          fit: BoxFit.contain,
-        ),
-      );
+    color: const Color(0xFFD6F0E4),
+    alignment: Alignment.center,
+    child: Image.asset(
+      'images/animartLOGO.png',
+      width: 72,
+      height: 72,
+      fit: BoxFit.contain,
+    ),
+  );
 
   Widget _carouselImage(String path) {
     if (path.trim().isEmpty) return _imageFallback();
     return path.startsWith('http')
-        ? Image.network(path,
+        ? Image.network(
+            path,
             fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => _imageFallback())
-        : Image.asset(path,
+            errorBuilder: (_, __, ___) => _imageFallback(),
+          )
+        : Image.asset(
+            path,
             fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => _imageFallback());
+            errorBuilder: (_, __, ___) => _imageFallback(),
+          );
   }
 
-  Widget _buildDetailRow(IconData icon, String label, String value,
-      {Color valueColor = Colors.black54}) {
+  Widget _buildDetailRow(
+    IconData icon,
+    String label,
+    String value, {
+    Color valueColor = Colors.black54,
+  }) {
     return Row(
       children: [
         Icon(icon, size: 16, color: const Color(0xFF6DBF99)),
         const SizedBox(width: 8),
-        Text('$label:  ', style: const TextStyle(fontSize: 13, color: Colors.black54)),
+        Text(
+          '$label:  ',
+          style: const TextStyle(fontSize: 13, color: Colors.black54),
+        ),
         Expanded(
-          child: Text(value,
-            style: TextStyle(fontSize: 13, color: valueColor, fontWeight: FontWeight.w500),
+          child: Text(
+            value,
+            style: TextStyle(
+              fontSize: 13,
+              color: valueColor,
+              fontWeight: FontWeight.w500,
+            ),
             overflow: TextOverflow.ellipsis,
           ),
         ),
@@ -2410,7 +2833,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          width: 52, height: 52,
+          width: 52,
+          height: 52,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
@@ -2461,6 +2885,7 @@ class SellerProfilePage extends StatefulWidget {
 
 class _SellerProfilePageState extends State<SellerProfilePage> {
   String get sellerName => widget.sellerName;
+
   /// Display extras: the caller's value wins, else what the profile row
   /// carries (a chat thread knows neither).
   String _fetchedJoined = '';
@@ -2470,9 +2895,8 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
       ? widget.sellerJoined
       : (_fetchedJoined.isNotEmpty ? _fetchedJoined : '—');
   String? get breederSince => widget.breederSince;
-  String get location => widget.location.trim().isNotEmpty
-      ? widget.location
-      : _fetchedLocation;
+  String get location =>
+      widget.location.trim().isNotEmpty ? widget.location : _fetchedLocation;
   String get sellerId => widget.sellerId;
 
   /// Freshly-loaded reputation; falls back to the value passed in from the
@@ -2490,6 +2914,11 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
   String _viber = '';
   String _contactEmail = '';
   String _facebook = '';
+  bool _verifiedBusiness = false;
+  DateTime? _verifiedUntil;
+  bool get _verifiedBusinessActive =>
+      _verifiedBusiness &&
+      (_verifiedUntil == null || _verifiedUntil!.isAfter(DateTime.now()));
 
   /// The phone/email to surface: only the opt-in public contact channels.
   /// (The registration phone/email used to be a fallback here, but they are
@@ -2515,7 +2944,8 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
       _sellerTierLabel == 'Premium' ||
       _sellerTierLabel == 'Super Premium';
   bool get _isSuperPremiumSeller =>
-      _sellerTierLabel == 'Animart Elite' || _sellerTierLabel == 'Super Premium';
+      _sellerTierLabel == 'Animart Elite' ||
+      _sellerTierLabel == 'Super Premium';
 
   /// Whether the current user has blocked this seller.
   bool _isBlocked = false;
@@ -2577,9 +3007,12 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
   Future<void> _loadSellerTier() async {
     if (sellerId.isEmpty) return;
     try {
-      final tiers = await supabase.rpc('seller_tiers', params: {
-        'seller_ids': [sellerId]
-      });
+      final tiers = await supabase.rpc(
+        'seller_tiers',
+        params: {
+          'seller_ids': [sellerId],
+        },
+      );
       final tier = (tiers is List && tiers.isNotEmpty)
           ? '${(tiers.first as Map)['tier']}'
           : 'None';
@@ -2600,8 +3033,11 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
       // and are deliberately no longer read here.
       final row = await supabase
           .from('public_profiles')
-          .select('avatar_url, location_name, member_since, contact_phone, '
-              'whatsapp_number, viber_number, contact_email, facebook_url')
+          .select(
+            'avatar_url, location_name, member_since, contact_phone, '
+            'whatsapp_number, viber_number, contact_email, facebook_url, '
+            'verified_business, verified_until',
+          )
           .eq('id', sellerId)
           .maybeSingle();
       final url = (row?['avatar_url'] as String?)?.trim() ?? '';
@@ -2615,6 +3051,10 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
         _viber = (row?['viber_number'] as String?)?.trim() ?? '';
         _contactEmail = (row?['contact_email'] as String?)?.trim() ?? '';
         _facebook = (row?['facebook_url'] as String?)?.trim() ?? '';
+        _verifiedBusiness = (row?['verified_business'] as bool?) ?? false;
+        _verifiedUntil = DateTime.tryParse(
+          '${row?['verified_until'] ?? ''}',
+        )?.toLocal();
       });
     } catch (_) {
       // Fall back to the default person icon.
@@ -2680,12 +3120,12 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
           .eq('seller_id', sellerId)
           .inFilter('status', ['active', 'sold'])
           .order('created_at', ascending: false);
-      final all =
-          (rows as List).map((r) => r as Map<String, dynamic>).toList();
+      final all = (rows as List).map((r) => r as Map<String, dynamic>).toList();
       if (!mounted) return;
       setState(() {
-        _activeListings =
-            all.where((r) => (r['status'] ?? 'active') == 'active').toList();
+        _activeListings = all
+            .where((r) => (r['status'] ?? 'active') == 'active')
+            .toList();
         _soldListings = all.where((r) => r['status'] == 'sold').toList();
         _loadingListings = false;
       });
@@ -2722,12 +3162,12 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
   }
 
   void _toast(String message) => showTopMessage(
-        context,
-        message,
-        isError: false,
-        backgroundColor: const Color(0xFF3A3A3A),
-        icon: Icons.info_outline,
-      );
+    context,
+    message,
+    isError: false,
+    backgroundColor: const Color(0xFF3A3A3A),
+    icon: Icons.info_outline,
+  );
 
   /// Files an abuse report against this seller (reuses the reports table via
   /// [MarketplaceService], same reasons as the listing detail sheet).
@@ -2741,7 +3181,7 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
       'Fraud / scam',
       'Poor communication',
       'Misleading listings',
-      'Other'
+      'Other',
     ];
     String selectedReason = reasons.first;
     bool submitting = false;
@@ -2750,15 +3190,21 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
       context: context,
       builder: (dialogCtx) => StatefulBuilder(
         builder: (dialogCtx, setLocalState) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text('Report Seller',
-              style: TextStyle(fontWeight: FontWeight.bold)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Text(
+            'Report Seller',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Why are you reporting this seller?',
-                  style: TextStyle(fontSize: 13, color: Colors.black54)),
+              const Text(
+                'Why are you reporting this seller?',
+                style: TextStyle(fontSize: 13, color: Colors.black54),
+              ),
               const SizedBox(height: 12),
               DropdownButton<String>(
                 value: selectedReason,
@@ -2774,16 +3220,18 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
                 maxLines: 3,
                 decoration: InputDecoration(
                   hintText: 'Additional details (optional)...',
-                  border:
-                      OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
               ),
             ],
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(dialogCtx),
-                child: const Text('Cancel')),
+              onPressed: () => Navigator.pop(dialogCtx),
+              child: const Text('Cancel'),
+            ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
               onPressed: submitting
@@ -2798,11 +3246,15 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
                       );
                       if (!dialogCtx.mounted) return;
                       Navigator.pop(dialogCtx);
-                      _toast(error ??
-                          'Report submitted. Our team will review it. Thank you.');
+                      _toast(
+                        error ??
+                            'Report submitted. Our team will review it. Thank you.',
+                      );
                     },
-              child: const Text('Submit Report',
-                  style: TextStyle(color: Colors.white)),
+              child: const Text(
+                'Submit Report',
+                style: TextStyle(color: Colors.white),
+              ),
             ),
           ],
         ),
@@ -2822,13 +3274,17 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
       return;
     }
     final was = _isBlocked;
-    final now =
-        await MarketplaceService.toggleBlock(sellerId, currentlyBlocked: was);
+    final now = await MarketplaceService.toggleBlock(
+      sellerId,
+      currentlyBlocked: was,
+    );
     if (!mounted) return;
     setState(() => _isBlocked = now);
-    _toast(now
-        ? 'Seller blocked. Their listings are now hidden.'
-        : 'Seller unblocked.');
+    _toast(
+      now
+          ? 'Seller blocked. Their listings are now hidden.'
+          : 'Seller unblocked.',
+    );
   }
 
   /// Opens the seller's avatar full-screen (tap to dismiss).
@@ -2841,10 +3297,12 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
         onTap: () => Navigator.pop(ctx),
         child: Center(
           child: InteractiveViewer(
-            child: Image.network(_avatarUrl,
-                fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => const Icon(Icons.person,
-                    color: Colors.white54, size: 80)),
+            child: Image.network(
+              _avatarUrl,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) =>
+                  const Icon(Icons.person, color: Colors.white54, size: 80),
+            ),
           ),
         ),
       ),
@@ -2861,7 +3319,8 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
 
   void _openListing(Map<String, dynamic> row) {
     final img = (row['image_url'] as String?)?.trim() ?? '';
-    final imgs = (row['image_urls'] as List?)
+    final imgs =
+        (row['image_urls'] as List?)
             ?.map((e) => '$e')
             .where((e) => e.trim().isNotEmpty)
             .toList() ??
@@ -2892,21 +3351,27 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
 
   Widget _listingThumb(String path) {
     Widget placeholder() => Container(
-          color: const Color(0xFFD6F0E4),
-          alignment: Alignment.center,
-          child: Image.asset(
-            'images/animartLOGO.png',
-            width: 32,
-            height: 32,
-            fit: BoxFit.contain,
-          ),
-        );
+      color: const Color(0xFFD6F0E4),
+      alignment: Alignment.center,
+      child: Image.asset(
+        'images/animartLOGO.png',
+        width: 32,
+        height: 32,
+        fit: BoxFit.contain,
+      ),
+    );
     if (path.trim().isEmpty) return placeholder();
     return path.startsWith('http')
-        ? Image.network(path,
-            fit: BoxFit.cover, errorBuilder: (_, __, ___) => placeholder())
-        : Image.asset(path,
-            fit: BoxFit.cover, errorBuilder: (_, __, ___) => placeholder());
+        ? Image.network(
+            path,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => placeholder(),
+          )
+        : Image.asset(
+            path,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => placeholder(),
+          );
   }
 
   @override
@@ -2920,8 +3385,14 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
           icon: const Icon(Icons.arrow_back, color: Colors.black87),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: const Text('Seller Profile',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.black87)),
+        title: const Text(
+          'Seller Profile',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: Colors.black87,
+          ),
+        ),
         actions: [
           if (!_isSelf && sellerId.isNotEmpty)
             PopupMenuButton<String>(
@@ -2933,20 +3404,29 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
               itemBuilder: (_) => [
                 const PopupMenuItem(
                   value: 'report',
-                  child: Row(children: [
-                    Icon(Icons.flag_outlined, size: 18, color: Colors.red),
-                    SizedBox(width: 10),
-                    Text('Report Seller'),
-                  ]),
+                  child: Row(
+                    children: [
+                      Icon(Icons.flag_outlined, size: 18, color: Colors.red),
+                      SizedBox(width: 10),
+                      Text('Report Seller'),
+                    ],
+                  ),
                 ),
                 PopupMenuItem(
                   value: 'block',
-                  child: Row(children: [
-                    Icon(_isBlocked ? Icons.person_add_alt_1 : Icons.block_outlined,
-                        size: 18, color: Colors.black87),
-                    const SizedBox(width: 10),
-                    Text(_isBlocked ? 'Unblock Seller' : 'Block Seller'),
-                  ]),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _isBlocked
+                            ? Icons.person_add_alt_1
+                            : Icons.block_outlined,
+                        size: 18,
+                        color: Colors.black87,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(_isBlocked ? 'Unblock Seller' : 'Block Seller'),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -2956,111 +3436,175 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
         color: const Color(0xFF6DBF99),
         onRefresh: _refreshAll,
         child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            const SizedBox(height: 20),
-            GestureDetector(
-              onTap: _viewAvatar,
-              child: Container(
-                width: 80, height: 80,
-                decoration: const BoxDecoration(color: Color(0xFFD6F0E4), shape: BoxShape.circle),
-                clipBehavior: Clip.antiAlias,
-                child: _avatarUrl.isNotEmpty
-                    ? Image.network(_avatarUrl,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const Icon(Icons.person,
-                            color: Color(0xFF6DBF99), size: 44))
-                    : const Icon(Icons.person, color: Color(0xFF6DBF99), size: 44),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(sellerName,
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black87)),
-                if (_isVerifiedSeller) ...[
-                  const SizedBox(width: 4),
-                  Icon(
-                    Icons.verified,
-                    color: _isSuperPremiumSeller
-                        ? const Color(0xFF8E5BE8)
-                        : Colors.blue,
-                    size: 20,
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 6),
-            _buildTrustBadge(),
-            const SizedBox(height: 4),
-            Text('Member since $sellerJoined',
-              style: const TextStyle(fontSize: 13, color: Colors.black45)),
-            if (breederSince != null) ...[
-              const SizedBox(height: 2),
-              Text('Breeder since $breederSince',
-                style: const TextStyle(fontSize: 13, color: Color(0xFF6DBF99), fontWeight: FontWeight.w500)),
-            ],
-            const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.location_on_outlined, size: 14, color: Color(0xFF6DBF99)),
-                const SizedBox(width: 4),
-                Text(location,
-                  style: const TextStyle(fontSize: 13, color: Colors.black54)),
-              ],
-            ),
-            if (_effectivePhone.isNotEmpty) ...[
-              const SizedBox(height: 4),
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              const SizedBox(height: 20),
               GestureDetector(
-                onTap: () => _copyPhone(_effectivePhone),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.phone_outlined,
-                        size: 14, color: Color(0xFF6DBF99)),
-                    const SizedBox(width: 4),
-                    Text(_effectivePhone,
-                        style: const TextStyle(
-                            fontSize: 13,
-                            color: Color(0xFF3AA876),
-                            fontWeight: FontWeight.w500)),
-                  ],
+                onTap: _viewAvatar,
+                child: Container(
+                  width: 80,
+                  height: 80,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFD6F0E4),
+                    shape: BoxShape.circle,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: _avatarUrl.isNotEmpty
+                      ? Image.network(
+                          _avatarUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const Icon(
+                            Icons.person,
+                            color: Color(0xFF6DBF99),
+                            size: 44,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.person,
+                          color: Color(0xFF6DBF99),
+                          size: 44,
+                        ),
                 ),
               ),
-            ],
-            const SizedBox(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _buildStat(
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    sellerName,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  if (_isVerifiedSeller) ...[
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.verified,
+                      color: _isSuperPremiumSeller
+                          ? const Color(0xFF8E5BE8)
+                          : Colors.blue,
+                      size: 20,
+                    ),
+                  ],
+                  if (_verifiedBusinessActive) ...[
+                    const SizedBox(width: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFB300),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Text(
+                        'Premium Seller',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 8,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 6),
+              _buildTrustBadge(),
+              const SizedBox(height: 4),
+              Text(
+                'Member since $sellerJoined',
+                style: const TextStyle(fontSize: 13, color: Colors.black45),
+              ),
+              if (breederSince != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  'Breeder since $breederSince',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF6DBF99),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 4),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.location_on_outlined,
+                    size: 14,
+                    color: Color(0xFF6DBF99),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    location,
+                    style: const TextStyle(fontSize: 13, color: Colors.black54),
+                  ),
+                ],
+              ),
+              if (_effectivePhone.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                GestureDetector(
+                  onTap: () => _copyPhone(_effectivePhone),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.phone_outlined,
+                        size: 14,
+                        color: Color(0xFF6DBF99),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        _effectivePhone,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF3AA876),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _buildStat(
                     'Rating',
                     rating.hasReviews
                         ? '${rating.average.toStringAsFixed(1)} ⭐'
-                        : '—'),
-                _buildStat('Reviews', '${rating.count}'),
-                _buildStat('Sales', _statsLoaded ? '$_completedSales' : '—'),
-                _buildStat('Trust',
-                    rating.hasTrustSignal ? '${rating.trustPercent}%' : '—'),
-              ],
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF6DBF99),
-                  side: const BorderSide(color: Color(0xFF6DBF99)),
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12)),
-                ),
-                onPressed: sellerId.isEmpty
-                    ? null
-                    : () => Navigator.push(
+                        : '—',
+                  ),
+                  _buildStat('Reviews', '${rating.count}'),
+                  _buildStat('Sales', _statsLoaded ? '$_completedSales' : '—'),
+                  _buildStat(
+                    'Trust',
+                    rating.hasTrustSignal ? '${rating.trustPercent}%' : '—',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF6DBF99),
+                    side: const BorderSide(color: Color(0xFF6DBF99)),
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: sellerId.isEmpty
+                      ? null
+                      : () => Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (_) => SellerReviewsPage(
@@ -3069,270 +3613,328 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
                             ),
                           ),
                         ).then((_) => _loadRating()),
-                icon: const Icon(Icons.reviews_outlined, size: 18),
-                label: const Text('See all reviews',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-              ),
-            ),
-            if (_isVerifiedSeller) ...[
-              const SizedBox(height: 24),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF7F7F7),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: _isSuperPremiumSeller
-                        ? const Color(0xFFE7D8FF)
-                        : const Color(0xFFE5E7EB),
+                  icon: const Icon(Icons.reviews_outlined, size: 18),
+                  label: const Text(
+                    'See all reviews',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                   ),
                 ),
-                child: Row(
-                  children: [
-                    Icon(
-                      _isSuperPremiumSeller
-                          ? Icons.workspace_premium_rounded
-                          : Icons.verified_outlined,
+              ),
+              if (_isVerifiedSeller) ...[
+                const SizedBox(height: 24),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF7F7F7),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
                       color: _isSuperPremiumSeller
-                          ? const Color(0xFF8E5BE8)
-                          : const Color(0xFF6DBF99),
-                      size: 18,
+                          ? const Color(0xFFE7D8FF)
+                          : const Color(0xFFE5E7EB),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
                         _isSuperPremiumSeller
-                            ? 'Verified + Super Premium Seller'
-                            : 'Verified Seller',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Colors.black87,
-                          fontWeight: FontWeight.w600,
+                            ? Icons.workspace_premium_rounded
+                            : Icons.verified_outlined,
+                        color: _isSuperPremiumSeller
+                            ? const Color(0xFF8E5BE8)
+                            : const Color(0xFF6DBF99),
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _isSuperPremiumSeller
+                              ? 'Verified + Super Premium Seller'
+                              : 'Verified Seller',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Colors.black87,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            const SizedBox(height: 24),
-
-            // ── Seller's posted listings ─────────────────────────────────
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Listings by $sellerName',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87),
-                  ),
-                ),
-                if (!_loadingListings && !_listingsError)
-                  PopupMenuButton<_SellerSort>(
-                    tooltip: 'Sort',
-                    initialValue: _sortMode,
-                    onSelected: (v) => setState(() => _sortMode = v),
-                    icon: const Icon(Icons.sort, size: 20, color: Colors.black54),
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(
-                          value: _SellerSort.newest, child: Text('Newest first')),
-                      PopupMenuItem(
-                          value: _SellerSort.priceLow,
-                          child: Text('Price: low to high')),
-                      PopupMenuItem(
-                          value: _SellerSort.priceHigh,
-                          child: Text('Price: high to low')),
                     ],
                   ),
+                ),
               ],
-            ),
-            const SizedBox(height: 8),
-            // Active / Sold toggle so buyers can see the seller's track record.
-            if (!_loadingListings && !_listingsError)
+              const SizedBox(height: 24),
+
+              // ── Seller's posted listings ─────────────────────────────────
               Row(
                 children: [
-                  _listingTab('For sale', _activeListings.length, !_showSold,
-                      () => setState(() => _showSold = false)),
-                  const SizedBox(width: 8),
-                  _listingTab('Sold', _soldListings.length, _showSold,
-                      () => setState(() => _showSold = true)),
+                  Expanded(
+                    child: Text(
+                      'Listings by $sellerName',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ),
+                  if (!_loadingListings && !_listingsError)
+                    PopupMenuButton<_SellerSort>(
+                      tooltip: 'Sort',
+                      initialValue: _sortMode,
+                      onSelected: (v) => setState(() => _sortMode = v),
+                      icon: const Icon(
+                        Icons.sort,
+                        size: 20,
+                        color: Colors.black54,
+                      ),
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(
+                          value: _SellerSort.newest,
+                          child: Text('Newest first'),
+                        ),
+                        PopupMenuItem(
+                          value: _SellerSort.priceLow,
+                          child: Text('Price: low to high'),
+                        ),
+                        PopupMenuItem(
+                          value: _SellerSort.priceHigh,
+                          child: Text('Price: high to low'),
+                        ),
+                      ],
+                    ),
                 ],
               ),
-            const SizedBox(height: 12),
-            if (_loadingListings)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 30),
-                child: Center(
-                  child: CircularProgressIndicator(color: Color(0xFF6DBF99)),
-                ),
-              )
-            else if (_listingsError)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFDECEC),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
+              const SizedBox(height: 8),
+              // Active / Sold toggle so buyers can see the seller's track record.
+              if (!_loadingListings && !_listingsError)
+                Row(
                   children: [
-                    const Icon(Icons.wifi_off_outlined,
-                        color: Colors.redAccent, size: 32),
-                    const SizedBox(height: 8),
-                    const Text("Couldn't load this seller's listings.",
-                        style: TextStyle(fontSize: 13, color: Colors.black54)),
-                    const SizedBox(height: 8),
-                    TextButton(
-                      onPressed: _loadSellerListings,
-                      child: const Text('Retry',
-                          style: TextStyle(
-                              color: Color(0xFF6DBF99),
-                              fontWeight: FontWeight.w600)),
+                    _listingTab(
+                      'For sale',
+                      _activeListings.length,
+                      !_showSold,
+                      () => setState(() => _showSold = false),
+                    ),
+                    const SizedBox(width: 8),
+                    _listingTab(
+                      'Sold',
+                      _soldListings.length,
+                      _showSold,
+                      () => setState(() => _showSold = true),
                     ),
                   ],
                 ),
-              )
-            else if (_visibleListings.isEmpty)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 28),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF9F9F9),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  children: [
-                    const Icon(Icons.storefront_outlined,
-                        color: Colors.black26, size: 36),
-                    const SizedBox(height: 8),
-                    Text(
+              const SizedBox(height: 12),
+              if (_loadingListings)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 30),
+                  child: Center(
+                    child: CircularProgressIndicator(color: Color(0xFF6DBF99)),
+                  ),
+                )
+              else if (_listingsError)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 24,
+                    horizontal: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFDECEC),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.wifi_off_outlined,
+                        color: Colors.redAccent,
+                        size: 32,
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        "Couldn't load this seller's listings.",
+                        style: TextStyle(fontSize: 13, color: Colors.black54),
+                      ),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: _loadSellerListings,
+                        child: const Text(
+                          'Retry',
+                          style: TextStyle(
+                            color: Color(0xFF6DBF99),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else if (_visibleListings.isEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 28),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF9F9F9),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.storefront_outlined,
+                        color: Colors.black26,
+                        size: 36,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
                         _showSold
                             ? 'No sold listings yet'
                             : 'No active listings right now',
                         style: const TextStyle(
-                            fontSize: 13, color: Colors.black45)),
-                  ],
-                ),
-              )
-            else
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: _visibleListings.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: 0.82,
-                ),
-                itemBuilder: (context, index) {
-                  final row = _visibleListings[index];
-                  final img = (row['image_url'] as String?)?.trim() ?? '';
-                  final isSold = row['status'] == 'sold';
-                  return GestureDetector(
-                    onTap: () => _openListing(row),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                            color: const Color(0xFF6DBF99), width: 1.5),
-                        borderRadius: BorderRadius.circular(12),
-                        color: Colors.white,
+                          fontSize: 13,
+                          color: Colors.black45,
+                        ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: SizedBox(
-                              width: double.infinity,
-                              child: ClipRRect(
-                                borderRadius: const BorderRadius.only(
-                                  topLeft: Radius.circular(10),
-                                  topRight: Radius.circular(10),
-                                ),
-                                child: Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    ColorFiltered(
-                                      colorFilter: isSold
-                                          ? const ColorFilter.matrix(<double>[
-                                              0.2126, 0.7152, 0.0722, 0, 0, //
-                                              0.2126, 0.7152, 0.0722, 0, 0, //
-                                              0.2126, 0.7152, 0.0722, 0, 0, //
-                                              0, 0, 0, 1, 0,
-                                            ])
-                                          : const ColorFilter.mode(
-                                              Colors.transparent,
-                                              BlendMode.multiply),
-                                      child: _listingThumb(img.isNotEmpty
-                                          ? img
-                                          : 'images/animartLOGO.png'),
-                                    ),
-                                    if (isSold)
-                                      Positioned(
-                                        top: 6,
-                                        left: 6,
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 8, vertical: 3),
-                                          decoration: BoxDecoration(
-                                            color: Colors.black.withOpacity(0.7),
-                                            borderRadius:
-                                                BorderRadius.circular(6),
-                                          ),
-                                          child: const Text('SOLD',
-                                              style: TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                )
+              else
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: _visibleListings.length,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 0.82,
+                  ),
+                  itemBuilder: (context, index) {
+                    final row = _visibleListings[index];
+                    final img = (row['image_url'] as String?)?.trim() ?? '';
+                    final isSold = row['status'] == 'sold';
+                    return GestureDetector(
+                      onTap: () => _openListing(row),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: const Color(0xFF6DBF99),
+                            width: 1.5,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          color: Colors.white,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: ClipRRect(
+                                  borderRadius: const BorderRadius.only(
+                                    topLeft: Radius.circular(10),
+                                    topRight: Radius.circular(10),
+                                  ),
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                    children: [
+                                      ColorFiltered(
+                                        colorFilter: isSold
+                                            ? const ColorFilter.matrix(<double>[
+                                                0.2126, 0.7152, 0.0722, 0, 0, //
+                                                0.2126, 0.7152, 0.0722, 0, 0, //
+                                                0.2126, 0.7152, 0.0722, 0, 0, //
+                                                0, 0, 0, 1, 0,
+                                              ])
+                                            : const ColorFilter.mode(
+                                                Colors.transparent,
+                                                BlendMode.multiply,
+                                              ),
+                                        child: _listingThumb(
+                                          img.isNotEmpty
+                                              ? img
+                                              : 'images/animartLOGO.png',
                                         ),
                                       ),
-                                  ],
+                                      if (isSold)
+                                        Positioned(
+                                          top: 6,
+                                          left: 6,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 3,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.black.withOpacity(
+                                                0.7,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                            child: const Text(
+                                              'SOLD',
+                                              style: TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text((row['title'] as String?) ?? 'Untitled',
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    (row['title'] as String?) ?? 'Untitled',
                                     style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 13),
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                    ),
                                     maxLines: 1,
-                                    overflow: TextOverflow.ellipsis),
-                                const SizedBox(height: 2),
-                                Text(_formatPrice(row['price']),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    _formatPrice(row['price']),
                                     style: const TextStyle(
-                                        color: Color(0xFF6DBF99),
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 13)),
-                                const SizedBox(height: 2),
-                                Text((row['category'] as String?) ?? '',
+                                      color: Color(0xFF6DBF99),
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    (row['category'] as String?) ?? '',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                        fontSize: 10, color: Colors.black38)),
-                              ],
+                                      fontSize: 10,
+                                      color: Colors.black38,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  );
-                },
-              ),
-            if (!_isSelf) ...[
-              const SizedBox(height: 24),
-              _buildContactSection(),
+                    );
+                  },
+                ),
+              if (!_isSelf) ...[
+                const SizedBox(height: 24),
+                _buildContactSection(),
+              ],
             ],
-          ],
-        ),
+          ),
         ),
       ),
     );
@@ -3354,72 +3956,86 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
     // the thread stays private to the two of them.
     if (widget.sellerId.trim().isNotEmpty &&
         widget.sellerId.trim() != supabase.auth.currentUser?.id) {
-      rows.add(_contactRow(
-        icon: Icons.chat_bubble_outline,
-        color: const Color(0xFF3AA876),
-        label: 'Message on AniMart',
-        onTap: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ChatThreadPage(
-              otherUserId: widget.sellerId.trim(),
-              otherName: sellerName,
-              otherAvatar: _avatarUrl,
+      rows.add(
+        _contactRow(
+          icon: Icons.chat_bubble_outline,
+          color: const Color(0xFF3AA876),
+          label: 'Message on AniMart',
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ChatThreadPage(
+                otherUserId: widget.sellerId.trim(),
+                otherName: sellerName,
+                otherAvatar: _avatarUrl,
+              ),
             ),
           ),
         ),
-      ));
+      );
     }
     if (_facebook.isNotEmpty) {
-      rows.add(_contactRow(
-        icon: Icons.facebook,
-        color: const Color(0xFF1877F2),
-        label: 'Visit Facebook page',
-        onTap: () => _launch(_facebook),
-      ));
+      rows.add(
+        _contactRow(
+          icon: Icons.facebook,
+          color: const Color(0xFF1877F2),
+          label: 'Visit Facebook page',
+          onTap: () => _launch(_facebook),
+        ),
+      );
     }
     if (wa.isNotEmpty) {
-      rows.add(_contactRow(
-        icon: Icons.chat,
-        color: const Color(0xFF25D366),
-        label: 'Chat on WhatsApp',
-        onTap: () => _launch('https://wa.me/${_intlDigits(wa)}'),
-      ));
+      rows.add(
+        _contactRow(
+          icon: Icons.chat,
+          color: const Color(0xFF25D366),
+          label: 'Chat on WhatsApp',
+          onTap: () => _launch('https://wa.me/${_intlDigits(wa)}'),
+        ),
+      );
     }
     if (viber.isNotEmpty) {
-      rows.add(_contactRow(
-        icon: Icons.message_rounded,
-        color: const Color(0xFF7360F2),
-        label: 'Chat on Viber',
-        onTap: () =>
-            _launch('viber://chat?number=%2B${_intlDigits(viber)}'),
-      ));
+      rows.add(
+        _contactRow(
+          icon: Icons.message_rounded,
+          color: const Color(0xFF7360F2),
+          label: 'Chat on Viber',
+          onTap: () => _launch('viber://chat?number=%2B${_intlDigits(viber)}'),
+        ),
+      );
     }
     if (phone.isNotEmpty) {
-      rows.add(_contactRow(
-        icon: Icons.sms_outlined,
-        color: const Color(0xFF4A6572),
-        label: 'Send an SMS',
-        onTap: () => _launch('sms:$phone'),
-      ));
+      rows.add(
+        _contactRow(
+          icon: Icons.sms_outlined,
+          color: const Color(0xFF4A6572),
+          label: 'Send an SMS',
+          onTap: () => _launch('sms:$phone'),
+        ),
+      );
     }
     if (email.isNotEmpty) {
-      rows.add(_contactRow(
-        icon: Icons.email_outlined,
-        color: const Color(0xFFD44638),
-        label: 'Email $email',
-        onTap: () => _launch('mailto:$email'),
-      ));
+      rows.add(
+        _contactRow(
+          icon: Icons.email_outlined,
+          color: const Color(0xFFD44638),
+          label: 'Email $email',
+          onTap: () => _launch('mailto:$email'),
+        ),
+      );
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Contact $sellerName',
-            style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-                color: Colors.black87)),
+        Text(
+          'Contact $sellerName',
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.bold,
+            color: Colors.black87,
+          ),
+        ),
         const SizedBox(height: 12),
         if (rows.isEmpty)
           Container(
@@ -3458,9 +4074,10 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
                   for (int i = 0; i < rows.length; i++) ...[
                     if (i > 0)
                       const Divider(
-                          height: 1,
-                          thickness: 0.5,
-                          color: Color(0xFFE8EDEA)),
+                        height: 1,
+                        thickness: 0.5,
+                        color: Color(0xFFE8EDEA),
+                      ),
                     rows[i],
                   ],
                 ],
@@ -3488,13 +4105,16 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
             Icon(icon, color: color, size: 20),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF1A2E22))),
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF1A2E22),
+                ),
+              ),
             ),
             const Icon(Icons.chevron_right, color: Colors.black38, size: 20),
           ],
@@ -3504,7 +4124,12 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
   }
 
   /// One "For sale / Sold" pill in the listings toggle.
-  Widget _listingTab(String label, int count, bool selected, VoidCallback onTap) {
+  Widget _listingTab(
+    String label,
+    int count,
+    bool selected,
+    VoidCallback onTap,
+  ) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -3513,11 +4138,14 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
           color: selected ? const Color(0xFF6DBF99) : const Color(0xFFF0F0F0),
           borderRadius: BorderRadius.circular(20),
         ),
-        child: Text('$label ($count)',
-            style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: selected ? Colors.white : Colors.black54)),
+        child: Text(
+          '$label ($count)',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: selected ? Colors.white : Colors.black54,
+          ),
+        ),
       ),
     );
   }
@@ -3528,7 +4156,8 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
   Widget _buildTrustBadge() {
     if (!_statsLoaded) return const SizedBox(height: 20);
     final r = rating;
-    final trusted = _completedSales >= 5 &&
+    final trusted =
+        _completedSales >= 5 &&
         r.hasReviews &&
         r.average >= 4.5 &&
         _cancelled90d <= 1;
@@ -3556,16 +4185,23 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration:
-          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, color: fg, size: 12),
           const SizedBox(width: 4),
-          Text(label,
-              style: TextStyle(
-                  color: fg, fontSize: 10, fontWeight: FontWeight.bold)),
+          Text(
+            label,
+            style: TextStyle(
+              color: fg,
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
         ],
       ),
     );
@@ -3574,9 +4210,19 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
   Widget _buildStat(String label, String value) {
     return Column(
       children: [
-        Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.black87)),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: Colors.black87,
+          ),
+        ),
         const SizedBox(height: 2),
-        Text(label, style: const TextStyle(fontSize: 12, color: Colors.black45)),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 12, color: Colors.black45),
+        ),
       ],
     );
   }

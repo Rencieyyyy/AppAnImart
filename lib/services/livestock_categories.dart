@@ -1,5 +1,4 @@
-/// The livestock taxonomy the whole app shares: the six categories a seller
-/// can post under, and the types inside each one.
+/// The marketplace taxonomy shared by listing creation and Explore.
 ///
 /// Lived in `seller.dart` as a private field until Explore needed to browse
 /// by it too. Sellers pick from these lists when publishing, so the strings
@@ -11,11 +10,17 @@ import 'package:flutter/material.dart';
 
 /// Categories in the order they're shown, without the 'All' pseudo-entry.
 const List<String> kLivestockCategories = [
+  'Crops and Vegetables',
+  'Fruits',
   'Poultry',
   'Small Livestock',
   'Large Livestock',
-  'Aquaculture',
-  'Ornamental Fish',
+  'Aquaculture Products',
+  'Seeds, Seedlings & Planting Materials',
+  'Feeds & Animal Nutrition',
+  'Fertilizers & Crop Protection',
+  'YFC & Value Added Products',
+  'Farm Fresh & Natural Products',
 ];
 
 /// Types offered once a category is picked.
@@ -42,7 +47,7 @@ const Map<String, List<String>> kLivestockSubcategories = {
     'Horse',
   ],
   'Small Livestock': ['Rabbit', 'Guinea Pig', 'Hamster', 'Hedgehog'],
-  'Aquaculture': [
+  'Aquaculture Products': [
     'Tilapia',
     'Milkfish (Bangus)',
     'Catfish (Hito)',
@@ -59,8 +64,6 @@ const Map<String, List<String>> kLivestockSubcategories = {
     'Lobster',
     'Prawn',
     'Shrimp',
-  ],
-  'Ornamental Fish': [
     'Koi',
     'Goldfish',
     'Betta',
@@ -83,21 +86,72 @@ const Map<String, List<String>> kLivestockSubcategories = {
   ],
 };
 
-/// Icon that stands in for a category — used on the picker rows and as the
-/// last-resort artwork on a browse tile.
-IconData livestockCategoryIcon(String category) {
-  switch (category) {
-    case 'All':
-      return Icons.grid_view;
-    case 'Poultry':
-      return Icons.egg_alt;
-    case 'Aquaculture':
-      return Icons.set_meal;
-    case 'Ornamental Fish':
-      return Icons.water_drop_outlined;
-    default:
-      return Icons.pets;
+/// Icon that stands in for a category on picker rows and browse tiles.
+Widget livestockCategoryIcon(
+  String category, {
+  required Color color,
+  double size = 20,
+}) {
+  if (category == 'Large Livestock' || category == 'Small Livestock') {
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _HoofPrintPainter(color),
+    );
   }
+
+  final icon = switch (category) {
+    'All' => Icons.grid_view,
+    'Crops and Vegetables' => Icons.grass,
+    'Fruits' => Icons.spa,
+    'Poultry' => Icons.egg_alt,
+    'Aquaculture Products' => Icons.set_meal,
+    'Seeds, Seedlings & Planting Materials' => Icons.eco,
+    'Feeds & Animal Nutrition' => Icons.restaurant,
+    'Fertilizers & Crop Protection' => Icons.science,
+    'YFC & Value Added Products' => Icons.inventory_2,
+    'Farm Fresh & Natural Products' => Icons.local_florist,
+    _ => Icons.pets,
+  };
+  return Icon(icon, color: color, size: size);
+}
+
+class _HoofPrintPainter extends CustomPainter {
+  const _HoofPrintPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = size.width / 100;
+    canvas
+      ..save()
+      ..scale(scale);
+    final paint = Paint()..color = color;
+    final leftHalf = Path()
+      ..moveTo(48, 18)
+      ..cubicTo(37, 12, 23, 17, 16, 29)
+      ..cubicTo(9, 41, 13, 61, 22, 72)
+      ..cubicTo(29, 81, 41, 83, 47, 75)
+      ..cubicTo(51, 68, 49, 56, 49, 44)
+      ..cubicTo(49, 33, 53, 23, 48, 18)
+      ..close();
+    final rightHalf = Path()
+      ..moveTo(52, 18)
+      ..cubicTo(63, 12, 77, 17, 84, 29)
+      ..cubicTo(91, 41, 87, 61, 78, 72)
+      ..cubicTo(71, 81, 59, 83, 53, 75)
+      ..cubicTo(49, 68, 51, 56, 51, 44)
+      ..cubicTo(51, 33, 47, 23, 52, 18)
+      ..close();
+    canvas
+      ..drawPath(leftHalf, paint)
+      ..drawPath(rightHalf, paint)
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_HoofPrintPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 /// Bundled artwork for a category or type, when one ships with the app.

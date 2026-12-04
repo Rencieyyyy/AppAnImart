@@ -12,6 +12,7 @@ import 'main.dart';
 import 'services/marketplace_service.dart';
 import 'services/notification_service.dart';
 import 'services/subscription_service.dart';
+import 'services/livestock_categories.dart';
 import 'chats_page.dart';
 import 'services/chat_service.dart';
 import 'widgets/app_bottom_nav.dart';
@@ -77,13 +78,7 @@ class _DashboardPageState extends State<DashboardPage> {
   // "All" is the default landing section; a specific category is a filter.
   bool _showAllCategories = true;
 
-  final List<String> _categories = [
-    'Poultry',
-    'Small Livestock',
-    'Large Livestock',
-    'Aquaculture',
-    'Ornamental Fish',
-  ];
+  final List<String> _categories = kLivestockCategories;
 
   // Search & filter
   String _searchQuery = '';
@@ -1346,8 +1341,8 @@ class _DashboardPageState extends State<DashboardPage> {
                             : const Color(0xFFD6F0E4),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Icon(
-                        Icons.pets,
+                      child: livestockCategoryIcon(
+                        cat,
                         color: isSelected
                             ? Colors.white
                             : const Color(0xFF6DBF99),
@@ -2110,10 +2105,12 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _buildFeaturedEliteBanner(List<LivestockItem> items) {
     final featured = items
-        .where((i) =>
-            (i.sellerTier == 'Animart Elite' || i.sellerTier == 'Elite') &&
-            i.status != 'sold' &&
-            i.status != 'reserved')
+        .where(
+          (i) =>
+              (i.sellerTier == 'Animart Elite' || i.sellerTier == 'Elite') &&
+              i.status != 'sold' &&
+              i.status != 'reserved',
+        )
         .take(10)
         .toList();
     if (featured.isEmpty) return const SizedBox.shrink();
@@ -2133,8 +2130,10 @@ class _DashboardPageState extends State<DashboardPage> {
           fit: BoxFit.cover,
           errorBuilder: (_, __, ___) => Container(
             color: const Color(0xFFEAF8F0),
-            child: const Icon(Icons.broken_image_outlined,
-                color: Color(0xFF1D9E75)),
+            child: const Icon(
+              Icons.broken_image_outlined,
+              color: Color(0xFF1D9E75),
+            ),
           ),
         );
       }
@@ -2143,8 +2142,10 @@ class _DashboardPageState extends State<DashboardPage> {
         fit: BoxFit.cover,
         errorBuilder: (_, __, ___) => Container(
           color: const Color(0xFFEAF8F0),
-          child: const Icon(Icons.image_not_supported_outlined,
-              color: Color(0xFF1D9E75)),
+          child: const Icon(
+            Icons.image_not_supported_outlined,
+            color: Color(0xFF1D9E75),
+          ),
         ),
       );
     }
@@ -2175,8 +2176,11 @@ class _DashboardPageState extends State<DashboardPage> {
             children: [
               const Row(
                 children: [
-                  Icon(Icons.workspace_premium_rounded,
-                      color: Colors.white, size: 20),
+                  Icon(
+                    Icons.workspace_premium_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -2224,7 +2228,8 @@ class _DashboardPageState extends State<DashboardPage> {
                           children: [
                             ClipRRect(
                               borderRadius: const BorderRadius.horizontal(
-                                  left: Radius.circular(14)),
+                                left: Radius.circular(14),
+                              ),
                               child: SizedBox(
                                 width: 86,
                                 height: 132,
@@ -2240,7 +2245,9 @@ class _DashboardPageState extends State<DashboardPage> {
                                   children: [
                                     Container(
                                       padding: const EdgeInsets.symmetric(
-                                          horizontal: 8, vertical: 3),
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
                                       decoration: BoxDecoration(
                                         color: const Color(0xFFF3E8FF),
                                         borderRadius: BorderRadius.circular(20),
