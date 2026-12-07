@@ -75,7 +75,7 @@ class SellerAnalytics {
     trustScore: 0,
     inventoryValue: 0,
     avgPrice: 0,
-    topCategory: 'â€”',
+    topCategory: '—',
     rating: SellerRating.empty,
   );
 
@@ -145,7 +145,7 @@ class SellerAnalytics {
     final rating = await MarketplaceService.fetchSellerRating(userId);
     if (rating.hasTrustSignal) trust = rating.trustPercent;
 
-    String topCat = 'â€”';
+    String topCat = '—';
     int best = 0;
     categoryCounts.forEach((cat, n) {
       if (n > best) {
@@ -808,12 +808,12 @@ class _PricingInsight extends StatelessWidget {
       color = const Color(0xFF3AA876);
     } else if (diff < 0) {
       message =
-          'Your average price is ${diff.abs().round()}% below the market for ${data.topCategory} â€” room to price up.';
+          'Your average price is ${diff.abs().round()}% below the market for ${data.topCategory} — room to price up.';
       icon = Icons.trending_down_rounded;
       color = const Color(0xFF2196F3);
     } else {
       message =
-          'Your average price is ${diff.round()}% above the market for ${data.topCategory} â€” buyers may find cheaper options.';
+          'Your average price is ${diff.round()}% above the market for ${data.topCategory} — buyers may find cheaper options.';
       icon = Icons.trending_up_rounded;
       color = const Color(0xFFFFB300);
     }

@@ -11,6 +11,7 @@ import 'cloudinary_function.dart';
 import 'services/marketplace_service.dart';
 import 'seller_reviews.dart';
 import 'supabase_config.dart';
+import 'widgets/seller_badge.dart';
 
 /// Lets scrollables (e.g. the image carousel) be dragged with a mouse/trackpad
 /// on web & desktop, not just touch — Flutter disables mouse drag by default.
@@ -3491,25 +3492,8 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
                     ),
                   ],
                   if (_verifiedBusinessActive) ...[
-                    const SizedBox(width: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFB300),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Text(
-                        'Premium Seller',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 8,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
+                    const SizedBox(width: 6),
+                    const SellerBadge.premium(),
                   ],
                 ],
               ),

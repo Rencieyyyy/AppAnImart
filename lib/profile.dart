@@ -15,6 +15,7 @@ import 'user_listings.dart';
 import 'seller.dart';
 import 'seller_analytics.dart';
 import 'offers_page.dart';
+import 'widgets/seller_badge.dart';
 import 'widgets/top_message.dart';
 import 'cloudinary_function.dart';
 import 'friendly_error.dart';
@@ -203,7 +204,7 @@ class _ProfilePageState extends State<ProfilePage> {
         builder: (_) => UserListingsPage(userId: user.id, userName: _name),
       ),
       // Listings may have been deleted/disabled there, so refresh on return.
-      // This keeps the "Seller" indicator in sync â€” it disappears once the
+      // This keeps the "Seller" indicator in sync — it disappears once the
       // user has no listings left.
     ).then((_) => _loadMyListings());
   }
@@ -284,7 +285,7 @@ class _ProfilePageState extends State<ProfilePage> {
       });
 
       // A non-seller was sent here to register before they can post a
-      // listing â€” open the Become a Seller form for them right away.
+      // listing — open the Become a Seller form for them right away.
       if (widget.openBecomeSeller && !_isSeller && mounted) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _showBecomeSeller();
@@ -337,7 +338,7 @@ class _ProfilePageState extends State<ProfilePage> {
   String get _initial =>
       _name.trim().isNotEmpty ? _name.trim()[0].toUpperCase() : 'U';
 
-  /// Whether the user has published at least one listing â€” drives the "Seller"
+  /// Whether the user has published at least one listing — drives the "Seller"
   /// label shown under their name.
   bool get _hasListings => _myListings.isNotEmpty;
 
@@ -464,7 +465,7 @@ class _ProfilePageState extends State<ProfilePage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'This permanently deletes your account â€” your profile, '
+                'This permanently deletes your account — your profile, '
                 'listings, offers, deals, reviews and favorites. This cannot '
                 'be undone.\n\nType DELETE to confirm.',
                 style: TextStyle(fontSize: 13, color: Color(0xFF6B8578)),
@@ -712,7 +713,7 @@ class _ProfilePageState extends State<ProfilePage> {
   /// The optional contact channels are only written when non-null (Shop
   /// Settings passes them; Become a Seller doesn't, so it can't wipe values
   /// a seller already saved). A non-null empty string clears the channel.
-  /// None of them are required â€” buyers always reach a seller through the
+  /// None of them are required — buyers always reach a seller through the
   /// in-app chat.
   Future<String?> _saveSellerDetails({
     required String businessName,
@@ -1108,7 +1109,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   // â”€â”€ Rate Us â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-  /// Persists the user's app rating to `app_reviews` (one row per user â€”
+  /// Persists the user's app rating to `app_reviews` (one row per user —
   /// re-submitting updates it). The admin website's Reviews page reads this
   /// table. Returns true on success.
   Future<bool> _submitAppRating(int rating, String comment) async {
@@ -1832,7 +1833,7 @@ class _ProfilePageState extends State<ProfilePage> {
     if (mounted) _loadMyListings();
   }
 
-  /// Shop Settings â€” edit and persist the seller's shop details.
+  /// Shop Settings — edit and persist the seller's shop details.
   void _showShopSettings() {
     final shopNameCtrl = TextEditingController(text: _businessName);
     final shopDescCtrl = TextEditingController(text: _shopDescription);
@@ -2026,7 +2027,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                   const SizedBox(height: 18),
 
-                  // Optional contact channels â€” same set as the Edit Profile
+                  // Optional contact channels — same set as the Edit Profile
                   // screen; blank hides the button on the seller profile.
                   const Text(
                     'Contact options (optional)',
@@ -2733,7 +2734,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                 children: [
                                   Flexible(
                                     child: Text(
-                                      _loadingProfile ? 'Loadingâ€¦' : _name,
+                                      _loadingProfile ? 'Loading…' : _name,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         fontSize: 18,
@@ -2755,80 +2756,17 @@ class _ProfilePageState extends State<ProfilePage> {
                                 (_isVerifiedSeller ||
                                     _isSuperPremiumSeller ||
                                     _verifiedActive)) ...[
-                              const SizedBox(height: 5),
+                              const SizedBox(height: 8),
                               Wrap(
                                 spacing: 6,
-                                runSpacing: 4,
-                                crossAxisAlignment: WrapCrossAlignment.center,
+                                runSpacing: 6,
                                 children: [
                                   if (_verifiedActive)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFFFB300),
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: const Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            Icons.verified,
-                                            color: Colors.white,
-                                            size: 10,
-                                          ),
-                                          SizedBox(width: 3),
-                                          Text(
-                                            'Premium Seller',
-                                            style: TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 8,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
+                                    const SellerBadge.premium(),
                                   if (_isVerifiedSeller)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF2196F3),
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: const Text(
-                                        'Verified Seller',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 8,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
+                                    const SellerBadge.verified(),
                                   if (_isSuperPremiumSeller)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFF7C3AED),
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: const Text(
-                                        'Elite',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 8,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
+                                    const SellerBadge.elite(),
                                 ],
                               ),
                             ],
@@ -3012,7 +2950,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                     ),
                     // â”€â”€ My Reviews (rating received as a seller) â”€â”€â”€â”€â”€â”€â”€â”€â”€
-                    // Hidden for free, non-seller accounts â€” they can't have
+                    // Hidden for free, non-seller accounts — they can't have
                     // received reviews yet, so "No reviews yet" is just noise.
                     if (!_minimalStats) ...[
                       const Divider(height: 1, thickness: 0.5),
@@ -3652,7 +3590,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final String subtitle;
     if (_planEntitlements.superPremiumBadge) {
       title = 'View Subscription';
-      subtitle = "You're on Animart Elite â€” view your plan";
+      subtitle = "You're on Animart Elite — view your plan";
     } else if (_planName == 'Animart Pro') {
       title = 'Upgrade Plan';
       subtitle = 'Go Elite for top placement and homepage banner';
@@ -5083,7 +5021,7 @@ class _EditProfilePageState extends State<_EditProfilePage> {
             _sectionHeader('Contact options (optional)'),
             _hintText(
               'Extra ways to reach you, shown as buttons on your public '
-              'seller profile. All optional â€” buyers can always message you '
+              'seller profile. All optional — buyers can always message you '
               'in the app. Leave any blank to hide it.',
             ),
             _row(
@@ -5252,7 +5190,7 @@ class _EditProfilePageState extends State<_EditProfilePage> {
       selectedLabel: _address,
       title: 'Your Address',
       subtitle:
-          'Search and select your city or municipality â€” your listings '
+          'Search and select your city or municipality — your listings '
           'and "near you" distances are based on it.',
     );
     if (city == null || !mounted) return;
