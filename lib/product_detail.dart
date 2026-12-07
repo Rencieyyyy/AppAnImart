@@ -3648,7 +3648,7 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
                       Expanded(
                         child: Text(
                           _isSuperPremiumSeller
-                              ? 'Verified + Super Premium Seller'
+                              ? 'Verified + Elite Seller'
                               : 'Verified Seller',
                           style: const TextStyle(
                             fontSize: 13,

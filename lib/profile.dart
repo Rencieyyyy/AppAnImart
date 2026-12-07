@@ -19,6 +19,7 @@ import 'widgets/top_message.dart';
 import 'cloudinary_function.dart';
 import 'friendly_error.dart';
 import 'support_chat.dart';
+import 'services/livestock_categories.dart';
 import 'services/location_service.dart';
 import 'services/marketplace_service.dart';
 import 'services/notification_service.dart';
@@ -252,10 +253,11 @@ class _ProfilePageState extends State<ProfilePage> {
         _address = (data['address'] as String?) ?? '';
         _houseNumber = (data['house_number'] as String?) ?? '';
         _businessName = (data['business_name'] as String?) ?? '';
-        // 'Aquatics' was renamed to 'Aquaculture'; normalise any row the DB
-        // migration hasn't touched yet so the picker still shows a match.
-        final rawCategory = (data['shop_category'] as String?) ?? '';
-        _shopCategory = rawCategory == 'Aquatics' ? 'Aquaculture' : rawCategory;
+        // Older shops may still carry a retired category; map it onto the
+        // current taxonomy so the picker still shows a match.
+        _shopCategory = normalizeShopCategory(
+          (data['shop_category'] as String?) ?? '',
+        );
         _shopDescription = (data['shop_description'] as String?) ?? '';
         _contactPhone = (data['contact_phone'] as String?) ?? '';
         _whatsapp = (data['whatsapp_number'] as String?) ?? '';
@@ -1333,14 +1335,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final shopNameCtrl = TextEditingController();
     final shopDescCtrl = TextEditingController();
     String? selectedCategory;
-    const categories = [
-      'Poultry',
-      'Livestock',
-      'Aquaculture',
-      'Ornamental Fish',
-      'Hatching & Breeding Products',
-      'Mixed / All',
-    ];
+    const categories = kShopCategories;
 
     showModalBottomSheet(
       context: context,
@@ -1485,7 +1480,8 @@ class _ProfilePageState extends State<ProfilePage> {
                             top: Radius.circular(20),
                           ),
                         ),
-                        builder: (_) => Padding(
+                        isScrollControlled: true,
+                        builder: (_) => SingleChildScrollView(
                           padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -1846,14 +1842,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final contactEmailCtrl = TextEditingController(text: _contactEmail);
     final facebookCtrl = TextEditingController(text: _facebook);
     String? selectedCategory = _shopCategory.isNotEmpty ? _shopCategory : null;
-    const categories = [
-      'Poultry',
-      'Livestock',
-      'Aquaculture',
-      'Ornamental Fish',
-      'Hatching & Breeding Products',
-      'Mixed / All',
-    ];
+    const categories = kShopCategories;
 
     showModalBottomSheet(
       context: context,
@@ -1947,7 +1936,8 @@ class _ProfilePageState extends State<ProfilePage> {
                             top: Radius.circular(20),
                           ),
                         ),
-                        builder: (_) => Padding(
+                        isScrollControlled: true,
+                        builder: (_) => SingleChildScrollView(
                           padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -2831,7 +2821,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: const Text(
-                                        'Super Premium',
+                                        'Elite',
                                         style: TextStyle(
                                           color: Colors.white,
                                           fontSize: 8,
@@ -3903,9 +3893,20 @@ class _PremiumSubscriptionPageState extends State<PremiumSubscriptionPage> {
         : 'month';
     final discounted = pricing?.discounted == true && base > effective;
     if (discounted) {
-      return '₱$amount / $suffix (was ₱${base.round()})';
+      return '₱${_peso(amount)} / $suffix (was ₱${_peso(base.round())})';
     }
-    return '₱$amount / $suffix';
+    return '₱${_peso(amount)} / $suffix';
+  }
+
+  /// 2999 -> "2,999", matching the admin website's price display.
+  static String _peso(int amount) {
+    final digits = '$amount';
+    final out = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) out.write(',');
+      out.write(digits[i]);
+    }
+    return out.toString();
   }
 
   String _planCapacityLabel(AppPlan plan) {
@@ -4017,43 +4018,36 @@ class _PremiumSubscriptionPageState extends State<PremiumSubscriptionPage> {
     }
   }
 
-  List<String> _benefitsFor(AppPlan plan) {
-    final benefits = <String>[_planCapacityLabel(plan)];
-    if (plan.verifiedBadge && plan.superPremiumBadge) {
-      benefits.add('Verified + Super Premium badge');
-    } else if (plan.verifiedBadge) {
-      benefits.add('Verified seller badge');
-    } else {
-      benefits.add('No seller badge');
-    }
-    switch (plan.analyticsAccess) {
-      case AnalyticsAccess.basic:
-        benefits.add('Basic analytics report');
-        break;
-      case AnalyticsAccess.full:
-        benefits.add('Full analytics suite');
-        break;
-      case AnalyticsAccess.none:
-        benefits.add('No seller analytics');
-        break;
-    }
-    switch (plan.placementTier) {
-      case PlacementTier.priority:
-        benefits.add('Priority listing placement');
-        break;
-      case PlacementTier.top:
-        benefits.add('Top listing placement');
-        break;
-      case PlacementTier.none:
-        benefits.add('Standard listing placement');
-        break;
-    }
-    benefits.add(plan.chatSupport ? 'Chat support' : 'No chat support');
-    if (plan.homepageBanner) {
-      benefits.add('Featured on homepage banner');
-    }
-    benefits.add('Admin approval required before benefits activate');
-    return benefits;
+  /// Plan features in the same order and wording as the admin website's
+  /// plan cards. Features a plan lacks are listed too (`included: false`)
+  /// and drawn crossed out, so plans are easy to compare.
+  List<({String label, bool included})> _benefitsFor(AppPlan plan) {
+    return [
+      (label: _planCapacityLabel(plan), included: true),
+      if (plan.price == 0) (label: '1-month free trial', included: true),
+      (
+        label: plan.superPremiumBadge
+            ? 'Verified + Elite seller badge'
+            : 'Verified seller badge',
+        included: plan.verifiedBadge,
+      ),
+      (
+        label: switch (plan.analyticsAccess) {
+          AnalyticsAccess.basic => 'Basic analytics report',
+          AnalyticsAccess.full => 'Full analytics suite',
+          AnalyticsAccess.none => 'Analytics report',
+        },
+        included: plan.analyticsAccess != AnalyticsAccess.none,
+      ),
+      (
+        label: plan.placementTier == PlacementTier.top
+            ? 'Top listing placement'
+            : 'Priority listing placement',
+        included: plan.placementTier != PlacementTier.none,
+      ),
+      (label: 'Chat support', included: plan.chatSupport),
+      (label: 'Featured on homepage banner', included: plan.homepageBanner),
+    ];
   }
 
   @override
@@ -4291,21 +4285,25 @@ class _PremiumSubscriptionPageState extends State<PremiumSubscriptionPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(
-                      b.startsWith('No ')
-                          ? Icons.remove_circle_outline
-                          : Icons.check_circle_rounded,
+                      b.included
+                          ? Icons.check_circle_rounded
+                          : Icons.cancel_outlined,
                       size: 17,
-                      color: b.startsWith('No ') ? Colors.black26 : _green,
+                      color: b.included ? _green : Colors.black26,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        b,
+                        b.label,
                         style: TextStyle(
                           fontSize: 13,
-                          color: b.startsWith('No ')
-                              ? Colors.black45
-                              : const Color(0xFF2E3D35),
+                          color: b.included
+                              ? const Color(0xFF2E3D35)
+                              : Colors.black38,
+                          decoration: b.included
+                              ? null
+                              : TextDecoration.lineThrough,
+                          decorationColor: Colors.black38,
                           height: 1.3,
                         ),
                       ),
@@ -4313,6 +4311,11 @@ class _PremiumSubscriptionPageState extends State<PremiumSubscriptionPage> {
                   ],
                 ),
               ),
+            ),
+            const SizedBox(height: 2),
+            const Text(
+              'Admin approval required before benefits activate',
+              style: TextStyle(fontSize: 11.5, color: Colors.black45),
             ),
           ],
         ),
@@ -4706,14 +4709,7 @@ class _EditProfilePageState extends State<_EditProfilePage> {
   bool _isSaving = false;
   bool _uploadingAvatar = false;
 
-  static const List<String> _categories = [
-    'Poultry',
-    'Livestock',
-    'Aquaculture',
-    'Ornamental Fish',
-    'Hatching & Breeding Products',
-    'Mixed / All',
-  ];
+  static const List<String> _categories = kShopCategories;
 
   @override
   void initState() {
@@ -5315,31 +5311,34 @@ class _EditProfilePageState extends State<_EditProfilePage> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
+      isScrollControlled: true,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 10),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: const Color(0xFFDCEFE6),
-                borderRadius: BorderRadius.circular(2),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 10),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFDCEFE6),
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            ..._categories.map(
-              (c) => ListTile(
-                title: Text(c),
-                trailing: _shopCategory == c
-                    ? const Icon(Icons.check_circle_rounded, color: _accent)
-                    : null,
-                onTap: () => Navigator.pop(ctx, c),
+              const SizedBox(height: 8),
+              ..._categories.map(
+                (c) => ListTile(
+                  title: Text(c),
+                  trailing: _shopCategory == c
+                      ? const Icon(Icons.check_circle_rounded, color: _accent)
+                      : null,
+                  onTap: () => Navigator.pop(ctx, c),
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-          ],
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );

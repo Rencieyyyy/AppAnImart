@@ -23,66 +23,86 @@ const List<String> kLivestockCategories = [
   'Farm Fresh & Natural Products',
 ];
 
-/// Types offered once a category is picked.
+/// What a seller can pick as their shop's main category: every marketplace
+/// category plus a catch-all for shops that sell across several.
+const List<String> kShopCategories = [...kLivestockCategories, 'Mixed / All'];
+
+/// Maps a stored `users.shop_category` onto [kShopCategories].
+///
+/// Older shops were saved under the retired list (Livestock, Aquaculture,
+/// Ornamental Fish, Hatching & Breeding Products…). Names with a clear
+/// successor are renamed; anything else comes back empty so the seller is
+/// asked to pick again instead of seeing a category that no longer exists.
+String normalizeShopCategory(String raw) {
+  const renamed = {
+    'Aquatics': 'Aquaculture Products',
+    'Aquaculture': 'Aquaculture Products',
+    'Ornamental Fish': 'Aquaculture Products',
+  };
+  final value = renamed[raw] ?? raw;
+  return kShopCategories.contains(value) ? value : '';
+}
+
+/// Types offered once a category is picked, kept in alphabetical order.
 const Map<String, List<String>> kLivestockSubcategories = {
   'Poultry': [
     'Chicken',
-    'Gamefowl',
+    'Dove',
     'Duck',
-    'Turkey',
+    'Gamefowl',
+    'Goose',
+    'Guinea Fowl',
+    'Ostrich',
     'Peacock',
     'Pigeon',
     'Quail',
-    'Guinea Fowl',
-    'Ostrich',
-    'Dove',
-    'Goose',
+    'Turkey',
   ],
   'Large Livestock': [
-    'Pig',
-    'Goat',
     'Cattle',
-    'Water Buffalo',
-    'Sheep',
+    'Goat',
     'Horse',
+    'Pig',
+    'Sheep',
+    'Water Buffalo',
   ],
-  'Small Livestock': ['Rabbit', 'Guinea Pig', 'Hamster', 'Hedgehog'],
+  'Small Livestock': ['Guinea Pig', 'Hamster', 'Hedgehog', 'Rabbit'],
   'Aquaculture Products': [
-    'Tilapia',
-    'Milkfish (Bangus)',
-    'Catfish (Hito)',
-    'Carp',
-    'Gourami',
-    'Eel',
-    'Mudfish',
-    'Mud Crab (Alimango)',
-    'Oyster',
-    'Mussel',
-    'Clam',
-    'Sea Cucumber',
-    'Seaweed Seedlings',
-    'Lobster',
-    'Prawn',
-    'Shrimp',
-    'Koi',
-    'Goldfish',
-    'Betta',
-    'Guppy',
-    'Molly',
-    'Platy',
-    'Swordtail',
-    'Flowerhorn',
-    'Arowana',
-    'Discus',
     'Angelfish',
-    'Oscar',
-    'Cichlids',
-    'Tetra',
-    'Stingray',
-    'Pleco',
-    'Dragon Fish',
     'Aquarium Shrimp',
     'Aquarium snails',
+    'Arowana',
+    'Betta',
+    'Carp',
+    'Catfish (Hito)',
+    'Cichlids',
+    'Clam',
+    'Discus',
+    'Dragon Fish',
+    'Eel',
+    'Flowerhorn',
+    'Goldfish',
+    'Gourami',
+    'Guppy',
+    'Koi',
+    'Lobster',
+    'Milkfish (Bangus)',
+    'Molly',
+    'Mud Crab (Alimango)',
+    'Mudfish',
+    'Mussel',
+    'Oscar',
+    'Oyster',
+    'Platy',
+    'Pleco',
+    'Prawn',
+    'Sea Cucumber',
+    'Seaweed Seedlings',
+    'Shrimp',
+    'Stingray',
+    'Swordtail',
+    'Tetra',
+    'Tilapia',
   ],
 };
 

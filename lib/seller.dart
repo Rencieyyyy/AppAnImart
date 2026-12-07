@@ -1,3 +1,4 @@
+import 'services/listing_drafts.dart';
 import 'services/livestock_categories.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
@@ -22,8 +23,11 @@ class _PickedImage {
   const _PickedImage(this.bytes, this.name);
 }
 
+/// What the seller chose when leaving a listing they've started.
+enum _LeaveChoice { editLater, keepEditing, discard }
+
 class SellerPage extends StatefulWidget {
-  /// Which tab to open on: 0 = My Listings, 1 = Create Listing.
+  /// Which tab to open on: 0 = My Listings, 1 = Create Listing, 2 = Saved.
   const SellerPage({super.key, this.initialTab = 0});
 
   final int initialTab;
@@ -79,6 +83,14 @@ class _SellerPageState extends State<SellerPage> {
   final List<Map<String, dynamic>> _myListings = [];
   bool _loadingListings = true;
 
+  // Listings set aside with "Edit later", shown on the Saved tab.
+  List<ListingDraft> _drafts = const [];
+  bool _loadingDrafts = true;
+
+  /// The saved draft currently open in the form, if any: "Edit later"
+  /// updates it in place and publishing removes it from Saved.
+  String? _openDraftId;
+
   static const String _location = 'Tanauan, Batangas Philippines -4232';
 
   @override
@@ -88,6 +100,266 @@ class _SellerPageState extends State<SellerPage> {
     _loadUserName();
     _loadMyListings();
     _loadDefaultLocation();
+    _loadDrafts();
+  }
+
+  Future<void> _loadDrafts() async {
+    final drafts = await ListingDraftStore.load();
+    if (!mounted) return;
+    setState(() {
+      _drafts = drafts;
+      _loadingDrafts = false;
+    });
+  }
+
+  /// True once the seller has typed, picked or attached anything, i.e. when
+  /// leaving would lose work.
+  bool get _formHasInput =>
+      _pickedImages.isNotEmpty ||
+      _selectedCategory != null ||
+      _selectedCondition != null ||
+      [
+        _titleController,
+        _priceController,
+        _descController,
+        _breedController,
+        _ageController,
+        _weightController,
+        _stockController,
+      ].any((c) => c.text.trim().isNotEmpty);
+
+  void _clearForm() {
+    _titleController.clear();
+    _priceController.clear();
+    _descController.clear();
+    _breedController.clear();
+    _ageController.clear();
+    _weightController.clear();
+    _stockController.clear();
+    _weightUnit = 'kg';
+    _selectedCategory = null;
+    _selectedSubcategory = null;
+    _selectedCondition = null;
+    _pickedImages.clear();
+    _openDraftId = null;
+  }
+
+  Future<_LeaveChoice> _askLeaveChoice() async {
+    const green = Color(0xFF6DBF99);
+    final choice = await showDialog<_LeaveChoice>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Leave this listing?',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'You\'ve started filling in this listing. Save it to finish '
+              'later, or discard it.',
+              style: TextStyle(fontSize: 13, color: Colors.black54),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: green,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                ),
+              ),
+              onPressed: () => Navigator.pop(ctx, _LeaveChoice.editLater),
+              child: const Text(
+                'Edit later',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: green,
+                side: const BorderSide(color: green),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24),
+                ),
+              ),
+              onPressed: () => Navigator.pop(ctx, _LeaveChoice.keepEditing),
+              child: const Text(
+                'Keep editing',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+            const SizedBox(height: 4),
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              onPressed: () => Navigator.pop(ctx, _LeaveChoice.discard),
+              child: const Text('Discard listing'),
+            ),
+          ],
+        ),
+      ),
+    );
+    return choice ?? _LeaveChoice.keepEditing;
+  }
+
+  /// Asks what to do with a started listing before it would be lost.
+  /// Returns true when it's safe to go ahead (saved or discarded).
+  Future<bool> _resolveUnsavedForm() async {
+    if (!_formHasInput) return true;
+    switch (await _askLeaveChoice()) {
+      case _LeaveChoice.keepEditing:
+        if (mounted && _selectedTab != 1) setState(() => _selectedTab = 1);
+        return false;
+      case _LeaveChoice.discard:
+        return true;
+      case _LeaveChoice.editLater:
+        return _saveDraft();
+    }
+  }
+
+  /// Stores the form as a draft on the Saved tab.
+  Future<bool> _saveDraft() async {
+    final draft = ListingDraft(
+      id: _openDraftId ?? '${DateTime.now().microsecondsSinceEpoch}',
+      savedAt: DateTime.now(),
+      title: _titleController.text.trim(),
+      price: _priceController.text.trim(),
+      description: _descController.text.trim(),
+      breed: _breedController.text.trim(),
+      age: _ageController.text.trim(),
+      weight: _weightController.text.trim(),
+      weightUnit: _weightUnit,
+      stock: _stockController.text.trim(),
+      category: _selectedCategory,
+      subcategory: _selectedSubcategory,
+      condition: _selectedCondition,
+      location: _listingLocation,
+      photos: [for (final p in _pickedImages) DraftPhoto(p.bytes, p.name)],
+    );
+    try {
+      await ListingDraftStore.save(draft);
+    } catch (e) {
+      debugPrint('Save listing draft failed: $e');
+      if (mounted) {
+        showTopMessage(
+          context,
+          'Could not save this listing for later. Please try again.',
+        );
+      }
+      return false;
+    }
+    await _loadDrafts();
+    if (mounted) {
+      showTopMessage(
+        context,
+        'Saved for later. You\'ll find it under "Saved".',
+        isError: false,
+        backgroundColor: const Color(0xFF6DBF99),
+      );
+    }
+    return true;
+  }
+
+  /// The close button and system back both land here.
+  Future<void> _handleClose() async {
+    if (_uploading || await _resolveUnsavedForm()) {
+      if (mounted) Navigator.pop(context);
+    }
+  }
+
+  /// Loads a saved draft into the Create Listing form.
+  Future<void> _openDraft(ListingDraft draft) async {
+    if (_openDraftId == draft.id) {
+      setState(() => _selectedTab = 1);
+      return;
+    }
+    if (!await _resolveUnsavedForm() || !mounted) return;
+    final types = _subcategories[draft.category] ?? const <String>[];
+    setState(() {
+      _clearForm();
+      _openDraftId = draft.id;
+      _titleController.text = draft.title;
+      _priceController.text = draft.price;
+      _descController.text = draft.description;
+      _breedController.text = draft.breed;
+      _ageController.text = draft.age;
+      _weightController.text = draft.weight;
+      _stockController.text = draft.stock;
+      _weightUnit = const {'g', 'kg', 'lbs'}.contains(draft.weightUnit)
+          ? draft.weightUnit
+          : 'kg';
+      // Only restore picks that still exist, so a renamed category can't
+      // leave a dropdown pointing at a missing value.
+      _selectedCategory = _categories.contains(draft.category)
+          ? draft.category
+          : null;
+      _selectedSubcategory = types.contains(draft.subcategory)
+          ? draft.subcategory
+          : null;
+      _selectedCondition = _conditions.contains(draft.condition)
+          ? draft.condition
+          : null;
+      if (draft.location != null) _listingLocation = draft.location;
+      _pickedImages.addAll(
+        draft.photos.map((p) => _PickedImage(p.bytes, p.name)),
+      );
+      _selectedTab = 1;
+    });
+  }
+
+  Future<void> _confirmDeleteDraft(ListingDraft draft) async {
+    final title = draft.title.isEmpty ? 'this draft' : '"${draft.title}"';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Delete draft',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          'Delete $title from Saved? This cannot be undone.',
+          style: const TextStyle(fontSize: 13, color: Colors.black54),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: Colors.black54),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await ListingDraftStore.delete(draft.id);
+    } catch (e) {
+      debugPrint('Delete listing draft failed: $e');
+      if (mounted) {
+        showTopMessage(
+          context,
+          'Could not delete that draft. Please try again.',
+        );
+      }
+      return;
+    }
+    // The form keeps its contents; it just stops being tied to the draft.
+    if (_openDraftId == draft.id) _openDraftId = null;
+    await _loadDrafts();
   }
 
   /// The listing's location defaults to the user's profile location; the
@@ -434,6 +706,7 @@ class _SellerPageState extends State<SellerPage> {
     }
 
     final images = List<_PickedImage>.from(_pickedImages);
+    final publishedDraftId = _openDraftId;
     setState(() => _uploading = true);
 
     try {
@@ -494,21 +767,19 @@ class _SellerPageState extends State<SellerPage> {
 
     if (!mounted) return;
     setState(() {
-      _titleController.clear();
-      _priceController.clear();
-      _descController.clear();
-      _breedController.clear();
-      _ageController.clear();
-      _weightController.clear();
-      _stockController.clear();
-      _weightUnit = 'kg';
-      _selectedCategory = null;
-      _selectedSubcategory = null;
-      _selectedCondition = null;
-      _pickedImages.clear();
+      _clearForm();
       _uploading = false;
       _selectedTab = 0;
     });
+    if (publishedDraftId != null) {
+      try {
+        await ListingDraftStore.delete(publishedDraftId);
+      } catch (e) {
+        debugPrint('Remove published draft failed: $e');
+      }
+      await _loadDrafts();
+      if (!mounted) return;
+    }
 
     showTopMessage(
       context,
@@ -580,116 +851,132 @@ class _SellerPageState extends State<SellerPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.only(
-              top: 50,
-              bottom: 16,
-              left: 16,
-              right: 16,
-            ),
-            decoration: const BoxDecoration(
-              color: Color(0xFF6DBF99),
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(24),
-                bottomRight: Radius.circular(24),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handleClose();
+      },
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: Column(
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.only(
+                top: 50,
+                bottom: 16,
+                left: 16,
+                right: 16,
               ),
-            ),
-            child: Column(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: const Icon(
-                        Icons.close,
-                        color: Colors.white,
-                        size: 26,
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: (_selectedTab == 1 && !_uploading)
-                          ? _publishListing
-                          : null,
-                      child: Text(
-                        _uploading ? 'Publishing…' : 'Publish',
-                        style: TextStyle(
-                          color: (_selectedTab == 1 && !_uploading)
-                              ? Colors.white
-                              : Colors.white54,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+              decoration: const BoxDecoration(
+                color: Color(0xFF6DBF99),
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(24),
+                  bottomRight: Radius.circular(24),
+                ),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      GestureDetector(
+                        onTap: _handleClose,
+                        child: const Icon(
+                          Icons.close,
+                          color: Colors.white,
+                          size: 26,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: Colors.black87,
-                        shape: BoxShape.circle,
-                        image: _avatarUrl.isNotEmpty
-                            ? DecorationImage(
-                                image: NetworkImage(_avatarUrl),
-                                fit: BoxFit.cover,
-                              )
+                      GestureDetector(
+                        onTap: (_selectedTab == 1 && !_uploading)
+                            ? _publishListing
                             : null,
-                      ),
-                      child: _avatarUrl.isNotEmpty
-                          ? null
-                          : const Icon(
-                              Icons.person,
-                              color: Colors.white,
-                              size: 26,
-                            ),
-                    ),
-                    const SizedBox(width: 12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _userName.isEmpty ? 'AniMart User' : _userName,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
+                        child: Text(
+                          _uploading ? 'Publishing…' : 'Publish',
+                          style: TextStyle(
+                            color: (_selectedTab == 1 && !_uploading)
+                                ? Colors.white
+                                : Colors.white54,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const Text(
-                          'Listing on Marketplace',
-                          style: TextStyle(color: Colors.white70, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: Colors.black87,
+                          shape: BoxShape.circle,
+                          image: _avatarUrl.isNotEmpty
+                              ? DecorationImage(
+                                  image: NetworkImage(_avatarUrl),
+                                  fit: BoxFit.cover,
+                                )
+                              : null,
                         ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    _buildTabButton('My Listings', 0),
-                    const SizedBox(width: 10),
-                    _buildTabButton('Create Listing', 1),
-                  ],
-                ),
-              ],
+                        child: _avatarUrl.isNotEmpty
+                            ? null
+                            : const Icon(
+                                Icons.person,
+                                color: Colors.white,
+                                size: 26,
+                              ),
+                      ),
+                      const SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _userName.isEmpty ? 'AniMart User' : _userName,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const Text(
+                            'Listing on Marketplace',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      _buildTabButton('My Listings', 0),
+                      const SizedBox(width: 10),
+                      _buildTabButton('Create Listing', 1),
+                      const SizedBox(width: 10),
+                      _buildTabButton(
+                        _drafts.isEmpty ? 'Saved' : 'Saved (${_drafts.length})',
+                        2,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-          Expanded(
-            child: _selectedTab == 0
-                ? _buildMyListings()
-                : _buildCreateListing(),
-          ),
-        ],
+            Expanded(
+              child: switch (_selectedTab) {
+                0 => _buildMyListings(),
+                2 => _buildSaved(),
+                _ => _buildCreateListing(),
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -876,6 +1163,173 @@ class _SellerPageState extends State<SellerPage> {
         ],
       ),
     );
+  }
+
+  Widget _buildSaved() {
+    if (_loadingDrafts) {
+      return const Center(
+        child: CircularProgressIndicator(color: Color(0xFF6DBF99)),
+      );
+    }
+
+    if (_drafts.isEmpty) {
+      return ListView(
+        children: const [
+          SizedBox(height: 160),
+          Icon(Icons.bookmark_border, size: 64, color: Colors.black26),
+          SizedBox(height: 12),
+          Text(
+            'No saved listings.\nTap "Edit later" when leaving a listing\n'
+            'to finish it here.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.black45, fontSize: 14),
+          ),
+        ],
+      );
+    }
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(
+          'Saved (${_drafts.length})',
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Tap a listing to keep editing it. Saved on this device only.',
+          style: TextStyle(fontSize: 12, color: Colors.black45),
+        ),
+        const SizedBox(height: 12),
+        for (final draft in _drafts) ...[
+          _buildDraftCard(draft),
+          const SizedBox(height: 10),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildDraftCard(ListingDraft draft) {
+    const green = Color(0xFF6DBF99);
+    final details = [
+      if (draft.subcategory != null)
+        draft.subcategory!
+      else if (draft.category != null)
+        draft.category!,
+      if (draft.price.isNotEmpty) '₱${draft.price}',
+    ].join(' · ');
+    final isOpen = _openDraftId == draft.id;
+
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => _openDraft(draft),
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            border: Border.all(color: green, width: 1.5),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(
+                  width: 64,
+                  height: 64,
+                  child: draft.photos.isEmpty
+                      ? _imagePlaceholder()
+                      : Image.memory(
+                          draft.photos.first.bytes,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => _imagePlaceholder(),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      draft.title.isEmpty ? 'Untitled listing' : draft.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        color: draft.title.isEmpty
+                            ? Colors.black45
+                            : Colors.black87,
+                      ),
+                    ),
+                    if (details.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        details,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: green,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 2),
+                    Text(
+                      isOpen
+                          ? 'Open in Create Listing'
+                          : _savedLabel(draft.savedAt),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: isOpen ? green : Colors.black45,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Delete draft',
+                onPressed: () => _confirmDeleteDraft(draft),
+                icon: const Icon(
+                  Icons.delete_outline,
+                  size: 20,
+                  color: Colors.black38,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static String _savedLabel(DateTime savedAt) {
+    final diff = DateTime.now().difference(savedAt);
+    if (diff.inMinutes < 1) return 'Saved just now';
+    if (diff.inHours < 1) return 'Saved ${diff.inMinutes} min ago';
+    if (diff.inDays < 1) return 'Saved ${diff.inHours} h ago';
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final date = '${months[savedAt.month - 1]} ${savedAt.day}';
+    return savedAt.year == DateTime.now().year
+        ? 'Saved $date'
+        : 'Saved $date, ${savedAt.year}';
   }
 
   Widget _imagePlaceholder() {

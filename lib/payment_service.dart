@@ -39,11 +39,14 @@ class PaymentMethod {
 }
 
 class PaymentService {
-  static const _bucket = 'payment-qr';
+  /// Users' own payment details. Not `payment_methods`, which holds the
+  /// admin's GCash accounts for subscription payments.
+  static const _table = 'user_payment_methods';
+  static const _bucket = 'user-payment-qr';
 
   static Future<List<PaymentMethod>> fetchFor(String userId) async {
     final rows = await supabase
-        .from('payment_methods')
+        .from(_table)
         .select()
         .eq('user_id', userId)
         .order('created_at');
@@ -85,15 +88,15 @@ class PaymentService {
     };
 
     if (id == null) {
-      await supabase.from('payment_methods').insert(data);
+      await supabase.from(_table).insert(data);
     } else {
-      await supabase.from('payment_methods').update(data).eq('id', id);
+      await supabase.from(_table).update(data).eq('id', id);
     }
   }
 
   static Future<void> delete(String id) async {
     try {
-      await supabase.from('payment_methods').delete().eq('id', id);
+      await supabase.from(_table).delete().eq('id', id);
     } catch (e) {
       debugPrint('Delete payment method failed: $e');
       rethrow;

@@ -413,12 +413,25 @@ class _DashboardPageState extends State<DashboardPage> {
     Map<String, PlanPricing> pricing = const {};
     bool pricingRequested = false;
 
+    // 2999 -> "₱2,999", 559.2 -> "₱559.20".
     String peso(double value) {
       final text = value == value.roundToDouble()
           ? value.toInt().toString()
           : value.toStringAsFixed(2);
-      return '₱$text';
+      final parts = text.split('.');
+      final whole = parts[0].replaceAllMapped(
+        RegExp(r'\B(?=(\d{3})+$)'),
+        (_) => ',',
+      );
+      return parts.length > 1 ? '₱$whole.${parts[1]}' : '₱$whole';
     }
+
+    // Each plan's own billing period: Essential is weekly, Elite yearly.
+    String per(AppPlan plan) => switch (plan.billingCycle) {
+      'weekly' => '/ wk',
+      'yearly' => '/ yr',
+      _ => '/ mo',
+    };
 
     showDialog(
       context: context,
@@ -616,7 +629,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                       ),
                                     ),
                                     Text(
-                                      '${peso(planPricing.effectivePrice)} / mo',
+                                      '${peso(planPricing.effectivePrice)} ${per(plan)}',
                                       style: const TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w600,
@@ -628,7 +641,7 @@ class _DashboardPageState extends State<DashboardPage> {
                               else
                                 Text(
                                   planPricing != null
-                                      ? '${peso(planPricing.price)} / mo'
+                                      ? '${peso(planPricing.price)} ${per(plan)}'
                                       : plan.priceLabel,
                                   style: const TextStyle(
                                     fontSize: 13,
