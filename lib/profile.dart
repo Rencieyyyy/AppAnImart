@@ -44,7 +44,7 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   int _selectedIndex = 3;
 
-  // â”€â”€ Signed-in user data (loaded from the `users` table) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Signed-in user data (loaded from the `users` table) ───────────────────
   bool _loadingProfile = true;
   String _name = '';
   String _email = '';
@@ -102,7 +102,7 @@ class _ProfilePageState extends State<ProfilePage> {
     return '${months[date.month - 1]} ${date.day}, ${date.year}';
   }
 
-  // â”€â”€ Listings owned by the signed-in user (from the `listings` table) â”€â”€â”€â”€â”€â”€
+  // ── Listings owned by the signed-in user (from the `listings` table) ──────
   List<Map<String, dynamic>> _myListings = [];
   bool _loadingListings = true;
 
@@ -126,12 +126,26 @@ class _ProfilePageState extends State<ProfilePage> {
       if (mounted && v) setState(() => _hasUnseenAnnouncements = true);
     });
     _refreshOffersBadge();
+    SubscriptionService.enabledNotifier.addListener(_refreshPlan);
   }
 
   @override
   void dispose() {
+    SubscriptionService.enabledNotifier.removeListener(_refreshPlan);
     _hasNewOffers.dispose();
     super.dispose();
+  }
+
+  /// Re-resolves the plan and entitlements, e.g. when the admin switches
+  /// free mode on or off while this screen is open.
+  Future<void> _refreshPlan() async {
+    final plan = await SubscriptionService.activePlan();
+    final entitlements = await SubscriptionService.activeEntitlements();
+    if (!mounted) return;
+    setState(() {
+      _planName = plan.label;
+      _planEntitlements = entitlements;
+    });
   }
 
   Future<void> _refreshOffersBadge() async {
@@ -193,7 +207,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final text = value == value.roundToDouble()
         ? value.toInt().toString()
         : value.toString();
-    return 'â‚±$text';
+    return '₱$text';
   }
 
   void _openAllListings() {
@@ -349,8 +363,6 @@ class _ProfilePageState extends State<ProfilePage> {
   /// label shown under their name.
   bool get _hasListings => _myListings.isNotEmpty;
 
-  /// Active, admin-approved plan benefits currently available to the user.
-  bool get _hasActiveSubscription => _planEntitlements.isActive;
 
   /// Verified seller badge: Essential, Pro, and Elite (active/approved only).
   bool get _isVerifiedSeller => _isSeller && _planEntitlements.verifiedBadge;
@@ -363,10 +375,12 @@ class _ProfilePageState extends State<ProfilePage> {
   bool get _isSuperPremiumSeller =>
       _isSeller && (_realPlan?.superPremiumBadge ?? false);
 
-  /// Hide sales/trust/review stats for non-sellers without an active plan.
-  bool get _minimalStats => !_isSeller && !_hasActiveSubscription;
+  /// Hide sales/trust/review stats for non-sellers without a plan or VIP
+  /// (free mode alone doesn't make a non-seller's stats meaningful).
+  bool get _minimalStats =>
+      !_isSeller && _realPlan == null && !_planEntitlements.isVip;
 
-  // â”€â”€ Bottom Nav â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Bottom Nav ────────────────────────────────────────────────────────────
   void _onTabTapped(int index) {
     if (index == _selectedIndex) return;
     switch (index) {
@@ -396,7 +410,7 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  // â”€â”€ Log Out â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Log Out ───────────────────────────────────────────────────────────────
   void _showLogoutDialog() {
     showDialog(
       context: context,
@@ -449,7 +463,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // â”€â”€ Delete Account â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Delete Account ────────────────────────────────────────────────────────
   /// Permanent account deletion (App Store requirement). Type-to-confirm so
   /// it can't be triggered by an accidental double tap; the server RPC
   /// refuses while a reserved deal is in progress.
@@ -572,7 +586,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // â”€â”€ Edit Profile â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Edit Profile ──────────────────────────────────────────────────────────
   // Opens a full-screen edit page (list-row layout) for the profile fields.
   Future<void> _showEditProfile() async {
     final saved = await Navigator.push<bool>(
@@ -823,7 +837,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // â”€â”€ Customer Service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Customer Service ──────────────────────────────────────────────────────
   Future<void> _showCustomerService() async {
     // Contact details are configured by the super admin in app_settings
     // (support_phone / support_email); a row is hidden until its value is
@@ -1118,7 +1132,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // â”€â”€ Rate Us â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Rate Us ───────────────────────────────────────────────────────────────
 
   /// Persists the user's app rating to `app_reviews` (one row per user —
   /// re-submitting updates it). The admin website's Reviews page reads this
@@ -1256,7 +1270,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             if (ok) {
                               Navigator.pop(ctx);
                               _showMessage(
-                                'Thanks for your rating! â­',
+                                'Thanks for your rating! ⭐',
                                 const Color(0xFFFFB300),
                               );
                             } else {
@@ -1300,7 +1314,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // â”€â”€ Premium Subscription page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Premium Subscription page ─────────────────────────────────────────────
 
   Future<void> _openPlansPage() async {
     await Navigator.push(
@@ -1309,16 +1323,10 @@ class _ProfilePageState extends State<ProfilePage> {
         builder: (_) => PremiumSubscriptionPage(currentPlanLabel: _planName),
       ),
     );
-    final plan = await SubscriptionService.activePlan();
-    final entitlements = await SubscriptionService.activeEntitlements();
-    if (!mounted) return;
-    setState(() {
-      _planName = plan.label;
-      _planEntitlements = entitlements;
-    });
+    await _refreshPlan();
   }
 
-  // â”€â”€ Become a Seller â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Become a Seller ────────────────────────────────────────────────────────
   /// Normalizes the optional Facebook contact link. Blank means "not
   /// provided" (stored as null so the profile hides the button). Accepts a
   /// full URL, "facebook.com/name", "fb.com/name", or a bare page/username,
@@ -1623,7 +1631,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           );
                         } else {
                           _showMessage(
-                            'ðŸŽ‰ You are now a Seller! Welcome aboard.',
+                            '🎉 You are now a Seller! Welcome aboard.',
                             const Color(0xFF3AA876),
                           );
                         }
@@ -1653,7 +1661,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // â”€â”€ Seller Dashboard (after becoming seller) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Seller Dashboard (after becoming seller) ───────────────────────────────
   void _showSellerDashboard() {
     // Re-check for new offers so the "Offers" action's red dot is current.
     _refreshOffersBadge();
@@ -1726,7 +1734,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           const Color(0xFF2196F3),
                         ),
                         const SizedBox(width: 12),
-                        _dashStat('â‚±0', 'Earnings', const Color(0xFFFFB300)),
+                        _dashStat('₱0', 'Earnings', const Color(0xFFFFB300)),
                       ],
                     ),
                     const SizedBox(height: 16),
@@ -2275,7 +2283,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // â”€â”€ Top message helper â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Top message helper ────────────────────────────────────────────────────
   void _showMessage(String msg, Color color) {
     showTopMessage(
       context,
@@ -2623,7 +2631,7 @@ class _ProfilePageState extends State<ProfilePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // â”€â”€ Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // ── Header ──────────────────────────────────────────────
             Container(
               width: double.infinity,
               padding: const EdgeInsets.only(
@@ -2794,7 +2802,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
             const SizedBox(height: 16),
 
-            // â”€â”€ Become a Seller Banner â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // ── Become a Seller Banner ──────────────────────────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: GestureDetector(
@@ -2870,7 +2878,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
             const SizedBox(height: 16),
 
-            // â”€â”€ Premium Plan Action (relocated just above Account Stats) â”€â”€
+            // ── Premium Plan Action (relocated just above Account Stats) ──
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: _premiumSubscriptionButton(),
@@ -2886,7 +2894,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
             const SizedBox(height: 16),
 
-            // â”€â”€ Account Stats â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // ── Account Stats ───────────────────────────────────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Container(
@@ -2926,7 +2934,11 @@ class _ProfilePageState extends State<ProfilePage> {
                           _statItem(
                             _realPlan != null
                                 ? _planName
-                                : (_planEntitlements.isVip ? 'VIP' : 'No Plan'),
+                                : _planEntitlements.isVip
+                                ? 'VIP'
+                                : _planEntitlements.isFreeMode
+                                ? 'Free Launch'
+                                : 'No Plan',
                             _realPlan != null
                                 ? (_realPlan!.durationDays >= 365
                                       ? 'Yearly Subscription'
@@ -2935,9 +2947,11 @@ class _ProfilePageState extends State<ProfilePage> {
                                       : _realPlan!.durationDays >= 7
                                       ? 'Weekly Subscription'
                                       : 'Subscription')
-                                : (_planEntitlements.isVip
-                                      ? 'Elite perks'
-                                      : 'Choose a plan'),
+                                : _planEntitlements.isVip
+                                ? 'Elite perks'
+                                : _planEntitlements.isFreeMode
+                                ? 'Every feature is free'
+                                : 'Choose a plan',
                           ),
                           // Sales / Trust Score only mean something for sellers.
                           // A free, non-seller account centers the plan instead.
@@ -2966,7 +2980,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         ],
                       ),
                     ),
-                    // â”€â”€ My Reviews (rating received as a seller) â”€â”€â”€â”€â”€â”€â”€â”€â”€
+                    // ── My Reviews (rating received as a seller) ─────────
                     // Hidden for free, non-seller accounts — they can't have
                     // received reviews yet, so "No reviews yet" is just noise.
                     if (!_minimalStats) ...[
@@ -2989,7 +3003,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               Expanded(
                                 child: Text(
                                   _reviewRating.hasReviews
-                                      ? '${_reviewRating.average.toStringAsFixed(1)} Â· ${_reviewRating.count} review${_reviewRating.count == 1 ? '' : 's'}'
+                                      ? '${_reviewRating.average.toStringAsFixed(1)} · ${_reviewRating.count} review${_reviewRating.count == 1 ? '' : 's'}'
                                       : 'No reviews yet',
                                   style: const TextStyle(
                                     fontSize: 13,
@@ -3017,7 +3031,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                     ],
                     const Divider(height: 1, thickness: 0.5),
-                    // â”€â”€ My Offers (offers made as a buyer + deal states) â”€
+                    // ── My Offers (offers made as a buyer + deal states) ─
                     InkWell(
                       onTap: () => Navigator.push(
                         context,
@@ -3064,7 +3078,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                     ),
                     const Divider(height: 1, thickness: 0.5),
-                    // â”€â”€ Blocked Sellers (view + unblock) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+                    // ── Blocked Sellers (view + unblock) ─────────────────
                     InkWell(
                       onTap: () => Navigator.push(
                         context,
@@ -3119,7 +3133,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
             const SizedBox(height: 16),
 
-            // â”€â”€ Details (relocated just below Account Stats) â”€â”€â”€â”€â”€â”€â”€â”€
+            // ── Details (relocated just below Account Stats) ────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Container(
@@ -3171,7 +3185,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       const SizedBox(height: 8),
                       _infoRow(Icons.calendar_month_outlined, _memberSince),
                     ],
-                    // â”€â”€ Shop details (shown once the user is a seller) â”€â”€
+                    // ── Shop details (shown once the user is a seller) ──
                     if (_isSeller) ...[
                       const SizedBox(height: 14),
                       const Divider(height: 1, thickness: 0.5),
@@ -3203,7 +3217,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
             const SizedBox(height: 16),
 
-            // â”€â”€ My Listings â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // ── My Listings ─────────────────────────────────────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Column(
@@ -3291,7 +3305,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
             const SizedBox(height: 16),
 
-            // â”€â”€ Customer Service & Rate Us â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // ── Customer Service & Rate Us ───────────────────────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
@@ -3319,7 +3333,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
             const SizedBox(height: 12),
 
-            // â”€â”€ Log Out â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // ── Log Out ──────────────────────────────────────────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: SizedBox(
@@ -3346,7 +3360,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
             const SizedBox(height: 8),
 
-            // â”€â”€ Delete Account â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // ── Delete Account ───────────────────────────────────────
             Center(
               child: TextButton.icon(
                 onPressed: _showDeleteAccountDialog,
@@ -3371,7 +3385,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       ),
 
-      // â”€â”€ Bottom Nav â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+      // ── Bottom Nav ─────────────────────────────────────────────────
       // Shared bar + zero-length route transitions (see instantRoute), so it
       // stays visually fixed instead of sliding in with each tab.
       bottomNavigationBar: AppBottomNav(
@@ -3382,7 +3396,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // â”€â”€ Helper Widgets â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Helper Widgets ──────────────────────────────────────────────────────
   Widget _infoRow(IconData icon, String text) {
     return Row(
       children: [
@@ -3601,7 +3615,7 @@ class _ProfilePageState extends State<ProfilePage> {
           );
   }
 
-  // â”€â”€ Premium Subscription button (navigates to the plans page) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Premium Subscription button (navigates to the plans page) ─────────────
   Widget _premiumSubscriptionButton() {
     final String title;
     final String subtitle;
@@ -3611,6 +3625,10 @@ class _ProfilePageState extends State<ProfilePage> {
     } else if (_planEntitlements.isVip) {
       title = 'VIP Member';
       subtitle = 'You have every Elite perk — view plans';
+    } else if (_planEntitlements.isFreeMode) {
+      // Never VIP wording here: free mode is for everyone.
+      title = 'Free Launch Period';
+      subtitle = 'Every feature is free — no plan needed';
     } else if (_planName == 'Animart Pro') {
       title = 'Upgrade Plan';
       subtitle = 'Go Elite for top placement and homepage banner';
@@ -3742,7 +3760,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 }
 
-// â”€â”€ Benefit Row widget â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Benefit Row widget ────────────────────────────────────────────────────────
 class _BenefitRow extends StatelessWidget {
   final IconData icon;
   final String text;
@@ -3763,7 +3781,7 @@ class _BenefitRow extends StatelessWidget {
   }
 }
 
-// â”€â”€ Premium Subscription page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ── Premium Subscription page ──────────────────────────────────────────────
 /// Full-screen plan-selection and subscription request page.
 /// Plans and benefits are driven by [SubscriptionService] entitlements.
 /// All plan requests require payment proof/reference and admin approval.
@@ -3796,13 +3814,18 @@ class _PremiumSubscriptionPageState extends State<PremiumSubscriptionPage> {
   void initState() {
     super.initState();
     _load();
+    SubscriptionService.enabledNotifier.addListener(_load);
   }
 
   @override
   void dispose() {
+    SubscriptionService.enabledNotifier.removeListener(_load);
     _referenceController.dispose();
     super.dispose();
   }
+
+  /// Subscriptions are disabled by the admin: plan buying is paused.
+  bool get _freeMode => _entitlements.isFreeMode;
 
   Future<void> _load() async {
     setState(() => _loading = true);
@@ -3899,6 +3922,18 @@ class _PremiumSubscriptionPageState extends State<PremiumSubscriptionPage> {
   Future<void> _submitRequest() async {
     final plan = _selectedPlan;
     if (plan == null) return;
+    // The admin may have started a free launch period since this page
+    // loaded: never start a payment while subscriptions are disabled.
+    if (!await SubscriptionService.subscriptionsEnabled()) {
+      if (!mounted) return;
+      showTopMessage(
+        context,
+        'Plans are paused during the free launch period. Every feature is free.',
+      );
+      await _load();
+      return;
+    }
+    if (!mounted) return;
     if (_hasPendingRequest) {
       showTopMessage(
         context,
@@ -4036,6 +4071,9 @@ class _PremiumSubscriptionPageState extends State<PremiumSubscriptionPage> {
                   const SizedBox(height: 14),
                   if (_hasPendingRequest) _buildPendingCard(),
                   if (_hasPendingRequest) const SizedBox(height: 14),
+                  // Free launch period: no plan cards, prices or payment.
+                  // A pending request stays as it is (shown above).
+                  if (_freeMode) _buildFreeLaunchCard() else ...[
                   const Text(
                     'Choose the plan that fits your selling goals',
                     style: TextStyle(
@@ -4050,9 +4088,67 @@ class _PremiumSubscriptionPageState extends State<PremiumSubscriptionPage> {
                   if (!_hasPendingRequest) _buildRequestSection(selected),
                   const SizedBox(height: 18),
                   _buildPaymentDetailsCard(),
+                  ],
                 ],
               ),
             ),
+    );
+  }
+
+  /// Shown in place of the plan cards while subscriptions are disabled.
+  Widget _buildFreeLaunchCard() {
+    const items = [
+      'Unlimited active listings',
+      'Full analytics suite',
+      'Chat support',
+    ];
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFBBE5D2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.celebration_rounded, color: _green, size: 22),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Free launch period',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: _dark,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Every feature is free while AniMart launches. '
+            'No plan or payment is needed. Plans will be available again later.',
+            style: TextStyle(fontSize: 13, color: Colors.black54, height: 1.4),
+          ),
+          const SizedBox(height: 12),
+          for (final item in items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                children: [
+                  const Icon(Icons.check_circle_rounded,
+                      color: _green, size: 18),
+                  const SizedBox(width: 8),
+                  Text(item, style: const TextStyle(fontSize: 13)),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -4099,6 +4195,8 @@ class _PremiumSubscriptionPageState extends State<PremiumSubscriptionPage> {
                 Text(
                   _entitlements.isVip
                       ? 'As a VIP you have every Animart Elite perk.'
+                      : _freeMode
+                      ? 'Free launch period: every feature is free.'
                       : active
                       ? 'Benefits are active because your subscription is approved.'
                       : 'Features are limited until a plan is admin-approved.',
@@ -4932,7 +5030,7 @@ class _EditProfilePageState extends State<_EditProfilePage> {
       body: ListView(
         children: [
           const SizedBox(height: 26),
-          // â”€â”€ Avatar + edit action â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          // ── Avatar + edit action ───────────────────────────────────────
           Center(
             child: Column(
               children: [
@@ -5036,7 +5134,7 @@ class _EditProfilePageState extends State<_EditProfilePage> {
           if (widget.email.isNotEmpty) _readonlyRow('Email', widget.email),
           if (widget.memberSince.isNotEmpty)
             _readonlyRow('Member', widget.memberSince),
-          // â”€â”€ Shop details (sellers only) â”€â”€
+          // ── Shop details (sellers only) ──
           if (widget.isSeller) ...[
             _sectionHeader('Shop'),
             _row('Shop Name', _businessCtrl, 'Shop / Farm name'),

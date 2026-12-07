@@ -150,7 +150,17 @@ class _DashboardPageState extends State<DashboardPage> {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         final entitlements = await SubscriptionService.activeEntitlements();
         if (!mounted) return;
-        if (entitlements.hasFullAnalytics) {
+        // Free mode unlocks analytics for everyone, but the launch popup
+        // stays for real Pro/Elite plans and VIPs, not every buyer.
+        final paidFullAnalytics =
+            !entitlements.isFreeMode ||
+            entitlements.isVip ||
+            SubscriptionService.plans.any(
+              (p) =>
+                  p.id == entitlements.planId &&
+                  p.analyticsAccess == AnalyticsAccess.full,
+            );
+        if (entitlements.hasFullAnalytics && paidFullAnalytics) {
           showAnalyticsSnapshot(context);
         } else if (!entitlements.isActive) {
           _showPlanDialog();

@@ -5,6 +5,7 @@ import 'login.dart';
 import 'signup.dart'; // ✅ Added missing import
 import 'supabase_config.dart';
 import 'services/push_service.dart';
+import 'services/subscription_service.dart';
 
 /// Convenient shorthand for the Supabase client used across the app.
 final supabase = Supabase.instance.client;
@@ -23,7 +24,19 @@ Future<void> main() async {
   // No-ops until lib/firebase_options.dart is filled in.
   await PushService.init();
   runApp(const AniMartApp());
+
+  // The admin can switch free mode on or off at any time: re-read it on
+  // start and each time the app returns from the background. Open screens
+  // listen to SubscriptionService.enabledNotifier.
+  SubscriptionService.subscriptionsEnabled();
+  _appLifecycle = AppLifecycleListener(
+    onResume: () => SubscriptionService.subscriptionsEnabled(),
+  );
 }
+
+/// Kept for the app's lifetime; see [main].
+// ignore: unused_element
+AppLifecycleListener? _appLifecycle;
 
 class AniMartApp extends StatelessWidget {
   const AniMartApp({super.key});

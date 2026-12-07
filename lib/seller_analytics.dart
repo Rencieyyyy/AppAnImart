@@ -975,7 +975,7 @@ class _CategoryBars extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF1A2E22))),
             ),
-            Text('$count Â· ${(fraction * 100).round()}%',
+            Text('$count · ${(fraction * 100).round()}%',
                 style: const TextStyle(fontSize: 10, color: Colors.black45)),
           ],
         ),

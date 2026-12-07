@@ -1,5 +1,4 @@
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../friendly_error.dart';
@@ -123,6 +122,10 @@ class PlanEntitlements {
   /// [planLabel] still name the user's real plan, or 'vip' / 'VIP' if none.
   final bool isVip;
 
+  /// The admin has turned subscriptions off (free launch period). Set for
+  /// every user while it lasts, VIP or not; [isVip] still tells VIPs apart.
+  final bool isFreeMode;
+
   const PlanEntitlements({
     required this.planId,
     required this.planLabel,
@@ -136,6 +139,7 @@ class PlanEntitlements {
     required this.homepageBanner,
     required this.durationDays,
     this.isVip = false,
+    this.isFreeMode = false,
   });
 
   /// No active, admin-approved subscription: no plan features are available.
@@ -194,7 +198,7 @@ class PlanEntitlements {
       );
 
   /// Elite perks for a VIP user, keeping their real plan's name (if any).
-  static PlanEntitlements forVip(AppPlan? realPlan) {
+  static PlanEntitlements forVip(AppPlan? realPlan, {bool freeMode = false}) {
     final elite = SubscriptionService.planById('elite');
     return PlanEntitlements(
       planId: realPlan?.id ?? 'vip',
@@ -209,6 +213,31 @@ class PlanEntitlements {
       homepageBanner: elite.homepageBanner,
       durationDays: realPlan?.durationDays ?? 0,
       isVip: true,
+      isFreeMode: freeMode,
+    );
+  }
+
+  /// Free launch period: every feature that works on the user's own account
+  /// (listings, analytics, chat support) at the Elite level.
+  ///
+  /// Badges, placement and the homepage banner stay on the real plan: other
+  /// users' feeds rank sellers by their real tier (`seller_tiers`), so
+  /// granting them here would only make the app claim a boost nobody sees.
+  static PlanEntitlements forFreeMode(AppPlan? realPlan) {
+    final elite = SubscriptionService.planById('elite');
+    return PlanEntitlements(
+      planId: realPlan?.id ?? 'free',
+      planLabel: realPlan?.label ?? 'Free launch',
+      isActive: true,
+      maxActiveListings: elite.maxActiveListings,
+      verifiedBadge: realPlan?.verifiedBadge ?? false,
+      superPremiumBadge: realPlan?.superPremiumBadge ?? false,
+      analyticsAccess: elite.analyticsAccess,
+      placementTier: realPlan?.placementTier ?? PlacementTier.none,
+      chatSupport: elite.chatSupport,
+      homepageBanner: realPlan?.homepageBanner ?? false,
+      durationDays: realPlan?.durationDays ?? 0,
+      isFreeMode: true,
     );
   }
 }
@@ -457,6 +486,25 @@ class SubscriptionService {
   /// Returns the canonical active plan label, or 'None' when unavailable.
   static Future<String> activePlanLabel() async => (await activePlan()).label;
 
+  /// Latest known state of the admin's subscriptions switch (true = normal,
+  /// false = free launch period). Every [subscriptionsEnabled] call updates
+  /// it; open screens listen so they pick up a change on app resume.
+  static final ValueNotifier<bool> enabledNotifier = ValueNotifier(true);
+
+  /// Reads the admin's switch (`rpc('subscriptions_enabled')`). Never cached:
+  /// the admin can flip it at any time. On any error returns true (normal
+  /// plan rules), so a network failure neither hands out free features nor
+  /// blocks paying users. Only the admin website writes the setting.
+  static Future<bool> subscriptionsEnabled() async {
+    var enabled = true;
+    try {
+      final result = await supabase.rpc('subscriptions_enabled');
+      enabled = result != false; // only an explicit false means free mode
+    } catch (_) {}
+    enabledNotifier.value = enabled;
+    return enabled;
+  }
+
   /// Whether [userId] has `role = 'vip'`. VIP users get Elite perks (see
   /// [activeEntitlements]) but keep their own plan. False on any error.
   static Future<bool> isVip(String userId) async {
@@ -514,16 +562,22 @@ class SubscriptionService {
   }
 
   /// Resolves feature entitlements from the user's active approved
-  /// subscription. VIP users get the Elite plan's perks whatever their plan.
+  /// subscription. VIP users get the Elite plan's perks whatever their plan;
+  /// while subscriptions are disabled everyone gets [PlanEntitlements.forFreeMode].
+  /// Subscriptions rows are never touched: free mode sits on top of plans.
   static Future<PlanEntitlements> activeEntitlements() async {
     final user = supabase.auth.currentUser;
-    final results = await Future.wait([
+    final results = await Future.wait<Object>([
       activePlan(),
       if (user != null) isVip(user.id) else Future.value(false),
+      subscriptionsEnabled(),
     ]);
     final active = results[0] as ActivePlan;
+    final vip = results[1] == true;
+    final freeMode = results[2] == false;
     final plan = active.hasActiveSubscription ? active.plan : null;
-    if (results[1] == true) return PlanEntitlements.forVip(plan);
+    if (vip) return PlanEntitlements.forVip(plan, freeMode: freeMode);
+    if (freeMode) return PlanEntitlements.forFreeMode(plan);
     if (plan == null) {
       return PlanEntitlements.none;
     }
