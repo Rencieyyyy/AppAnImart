@@ -76,6 +76,7 @@ class _ProfilePageState extends State<ProfilePage> {
   SellerRating _reviewRating = SellerRating.empty;
   bool _verifiedBusiness = false;
   DateTime? _verifiedUntil;
+  bool _isVip = false;
   String _verifStatus = 'none';
   String _verifNote = '';
 
@@ -284,6 +285,12 @@ class _ProfilePageState extends State<ProfilePage> {
         _loadingProfile = false;
       });
 
+      // Separate from the query above so a missing `role` column (migration
+      // not applied yet) can't break the rest of the profile.
+      SellerBadge.fetchIsVip(user.id).then((vip) {
+        if (mounted && vip != _isVip) setState(() => _isVip = vip);
+      });
+
       // A non-seller was sent here to register before they can post a
       // listing — open the Become a Seller form for them right away.
       if (widget.openBecomeSeller && !_isSeller && mounted) {
@@ -348,9 +355,13 @@ class _ProfilePageState extends State<ProfilePage> {
   /// Verified seller badge: Essential, Pro, and Elite (active/approved only).
   bool get _isVerifiedSeller => _isSeller && _planEntitlements.verifiedBadge;
 
-  /// Super Premium badge: Elite (active/approved only).
+  /// The user's real subscribed plan, or null. VIP perks don't change it.
+  AppPlan? get _realPlan => SubscriptionService.planForLabel(_planName);
+
+  /// Elite badge: a real, active Elite subscription only (VIP gets the
+  /// perks, not the plan, and has its own badge).
   bool get _isSuperPremiumSeller =>
-      _isSeller && _planEntitlements.superPremiumBadge;
+      _isSeller && (_realPlan?.superPremiumBadge ?? false);
 
   /// Hide sales/trust/review stats for non-sellers without an active plan.
   bool get _minimalStats => !_isSeller && !_hasActiveSubscription;
@@ -2752,20 +2763,22 @@ class _ProfilePageState extends State<ProfilePage> {
                                 ],
                               ),
                             ),
-                            if (_isSeller &&
-                                (_isVerifiedSeller ||
-                                    _isSuperPremiumSeller ||
-                                    _verifiedActive)) ...[
+                            if (_isVip ||
+                                (_isSeller &&
+                                    (_isVerifiedSeller ||
+                                        _isSuperPremiumSeller ||
+                                        _verifiedActive))) ...[
                               const SizedBox(height: 8),
                               Wrap(
                                 spacing: 6,
                                 runSpacing: 6,
                                 children: [
-                                  if (_verifiedActive)
+                                  if (_isVip) const SellerBadge.vip(),
+                                  if (_isSeller && _verifiedActive)
                                     const SellerBadge.premium(),
-                                  if (_isVerifiedSeller)
+                                  if (_isSeller && _isVerifiedSeller)
                                     const SellerBadge.verified(),
-                                  if (_isSuperPremiumSeller)
+                                  if (_isSeller && _isSuperPremiumSeller)
                                     const SellerBadge.elite(),
                                 ],
                               ),
@@ -2911,16 +2924,20 @@ class _ProfilePageState extends State<ProfilePage> {
                       child: Row(
                         children: [
                           _statItem(
-                            _hasActiveSubscription ? _planName : 'No Plan',
-                            _hasActiveSubscription
-                                ? (_planEntitlements.durationDays >= 365
+                            _realPlan != null
+                                ? _planName
+                                : (_planEntitlements.isVip ? 'VIP' : 'No Plan'),
+                            _realPlan != null
+                                ? (_realPlan!.durationDays >= 365
                                       ? 'Yearly Subscription'
-                                      : _planEntitlements.durationDays >= 30
+                                      : _realPlan!.durationDays >= 30
                                       ? 'Monthly Subscription'
-                                      : _planEntitlements.durationDays >= 7
+                                      : _realPlan!.durationDays >= 7
                                       ? 'Weekly Subscription'
                                       : 'Subscription')
-                                : 'Choose a plan',
+                                : (_planEntitlements.isVip
+                                      ? 'Elite perks'
+                                      : 'Choose a plan'),
                           ),
                           // Sales / Trust Score only mean something for sellers.
                           // A free, non-seller account centers the plan instead.
@@ -3588,9 +3605,12 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget _premiumSubscriptionButton() {
     final String title;
     final String subtitle;
-    if (_planEntitlements.superPremiumBadge) {
+    if (_planName == 'Animart Elite') {
       title = 'View Subscription';
       subtitle = "You're on Animart Elite — view your plan";
+    } else if (_planEntitlements.isVip) {
+      title = 'VIP Member';
+      subtitle = 'You have every Elite perk — view plans';
     } else if (_planName == 'Animart Pro') {
       title = 'Upgrade Plan';
       subtitle = 'Go Elite for top placement and homepage banner';
@@ -3799,7 +3819,9 @@ class _PremiumSubscriptionPageState extends State<PremiumSubscriptionPage> {
       _prices = (results[1] as Map<String, PlanPricing>?) ?? const {};
       _payment = (results[2] as PaymentDetails?) ?? const PaymentDetails();
       _latestSubscription = results[3] as Map<String, dynamic>?;
-      _selectedPlanId ??= entitlements.isActive
+      // A VIP with no plan has planId 'vip', which isn't a plan card.
+      _selectedPlanId ??=
+          SubscriptionService.plans.any((p) => p.id == entitlements.planId)
           ? entitlements.planId
           : SubscriptionService.plans.first.id;
       _loading = false;
@@ -4075,7 +4097,9 @@ class _PremiumSubscriptionPageState extends State<PremiumSubscriptionPage> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  active
+                  _entitlements.isVip
+                      ? 'As a VIP you have every Animart Elite perk.'
+                      : active
                       ? 'Benefits are active because your subscription is approved.'
                       : 'Features are limited until a plan is admin-approved.',
                   style: const TextStyle(color: Colors.white70, fontSize: 12),

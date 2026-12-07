@@ -119,6 +119,10 @@ class PlanEntitlements {
   final bool homepageBanner;
   final int durationDays;
 
+  /// The perks come from the VIP role, not (only) a subscription. [planId] /
+  /// [planLabel] still name the user's real plan, or 'vip' / 'VIP' if none.
+  final bool isVip;
+
   const PlanEntitlements({
     required this.planId,
     required this.planLabel,
@@ -131,6 +135,7 @@ class PlanEntitlements {
     required this.chatSupport,
     required this.homepageBanner,
     required this.durationDays,
+    this.isVip = false,
   });
 
   /// No active, admin-approved subscription: no plan features are available.
@@ -187,6 +192,25 @@ class PlanEntitlements {
         homepageBanner: plan.homepageBanner,
         durationDays: plan.durationDays,
       );
+
+  /// Elite perks for a VIP user, keeping their real plan's name (if any).
+  static PlanEntitlements forVip(AppPlan? realPlan) {
+    final elite = SubscriptionService.planById('elite');
+    return PlanEntitlements(
+      planId: realPlan?.id ?? 'vip',
+      planLabel: realPlan?.label ?? 'VIP',
+      isActive: true,
+      maxActiveListings: elite.maxActiveListings,
+      verifiedBadge: elite.verifiedBadge,
+      superPremiumBadge: elite.superPremiumBadge,
+      analyticsAccess: elite.analyticsAccess,
+      placementTier: elite.placementTier,
+      chatSupport: elite.chatSupport,
+      homepageBanner: elite.homepageBanner,
+      durationDays: realPlan?.durationDays ?? 0,
+      isVip: true,
+    );
+  }
 }
 
 /// Live pricing for one plan from the admin-managed `prices` table.
@@ -433,8 +457,25 @@ class SubscriptionService {
   /// Returns the canonical active plan label, or 'None' when unavailable.
   static Future<String> activePlanLabel() async => (await activePlan()).label;
 
+  /// Whether [userId] has `role = 'vip'`. VIP users get Elite perks (see
+  /// [activeEntitlements]) but keep their own plan. False on any error.
+  static Future<bool> isVip(String userId) async {
+    if (userId.isEmpty) return false;
+    try {
+      final row = await supabase
+          .from('public_profiles')
+          .select('role')
+          .eq('id', userId)
+          .maybeSingle();
+      return '${row?['role'] ?? ''}'.trim().toLowerCase() == 'vip';
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Returns the user's currently active, admin-approved, non-expired plan.
-  /// If there is none, returns [ActivePlan]('None', 'monthly').
+  /// If there is none, returns [ActivePlan]('None', 'monthly'). The VIP role
+  /// does not change this — it only changes [activeEntitlements].
   static Future<ActivePlan> activePlan() async {
     const none = ActivePlan('None', 'monthly');
     final user = supabase.auth.currentUser;
@@ -472,11 +513,18 @@ class SubscriptionService {
     }
   }
 
-  /// Resolves feature entitlements from the user's active approved subscription.
+  /// Resolves feature entitlements from the user's active approved
+  /// subscription. VIP users get the Elite plan's perks whatever their plan.
   static Future<PlanEntitlements> activeEntitlements() async {
-    final active = await activePlan();
-    final plan = active.plan;
-    if (plan == null || !active.hasActiveSubscription) {
+    final user = supabase.auth.currentUser;
+    final results = await Future.wait([
+      activePlan(),
+      if (user != null) isVip(user.id) else Future.value(false),
+    ]);
+    final active = results[0] as ActivePlan;
+    final plan = active.hasActiveSubscription ? active.plan : null;
+    if (results[1] == true) return PlanEntitlements.forVip(plan);
+    if (plan == null) {
       return PlanEntitlements.none;
     }
     return PlanEntitlements.fromPlan(plan);

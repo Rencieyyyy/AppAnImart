@@ -2917,6 +2917,7 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
   String _facebook = '';
   bool _verifiedBusiness = false;
   DateTime? _verifiedUntil;
+  bool _isVip = false;
   bool get _verifiedBusinessActive =>
       _verifiedBusiness &&
       (_verifiedUntil == null || _verifiedUntil!.isAfter(DateTime.now()));
@@ -2943,7 +2944,8 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
       _sellerTierLabel == 'Animart Pro' ||
       _sellerTierLabel == 'Animart Elite' ||
       _sellerTierLabel == 'Premium' ||
-      _sellerTierLabel == 'Super Premium';
+      _sellerTierLabel == 'Super Premium' ||
+      _sellerTierLabel == 'VIP';
   bool get _isSuperPremiumSeller =>
       _sellerTierLabel == 'Animart Elite' ||
       _sellerTierLabel == 'Super Premium';
@@ -3057,6 +3059,9 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
           '${row?['verified_until'] ?? ''}',
         )?.toLocal();
       });
+      // Own query: a missing `role` column must not break the seller page.
+      final vip = await SellerBadge.fetchIsVip(sellerId);
+      if (mounted && vip != _isVip) setState(() => _isVip = vip);
     } catch (_) {
       // Fall back to the default person icon.
     }
@@ -3491,12 +3496,22 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
                       size: 20,
                     ),
                   ],
-                  if (_verifiedBusinessActive) ...[
-                    const SizedBox(width: 6),
-                    const SellerBadge.premium(),
-                  ],
                 ],
               ),
+              // Pills sit on their own line so a long name plus two badges
+              // can't overflow the row.
+              if (_isVip || _verifiedBusinessActive) ...[
+                const SizedBox(height: 6),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    if (_isVip) const SellerBadge.vip(),
+                    if (_verifiedBusinessActive) const SellerBadge.premium(),
+                  ],
+                ),
+              ],
               const SizedBox(height: 6),
               _buildTrustBadge(),
               const SizedBox(height: 4),

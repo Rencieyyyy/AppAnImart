@@ -443,6 +443,7 @@ class _BuyerPageState extends State<BuyerPage> {
       case 'Animart Elite':
       case 'Elite':
       case 'Super Premium':
+      case 'VIP': // VIP role: Elite perks
         return 3;
       case 'Animart Pro':
       case 'Pro':

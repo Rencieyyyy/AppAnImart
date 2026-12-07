@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// A seller badge pill: icon + name on the badge's colour.
+import '../services/subscription_service.dart';
+
+/// A seller (or VIP) badge pill: icon + name on the badge's colour.
 ///
 /// Used on the profile header and the seller page so both show the same
 /// badges at the same size.
@@ -35,8 +37,28 @@ class SellerBadge extends StatelessWidget {
     : this._(
         label: 'Elite',
         color: const Color(0xFF7C3AED),
+        asset: 'images/icons/vip_white.png',
         icon: Icons.diamond_outlined,
       );
+
+  /// `users.role = 'vip'` — shown for any user, seller or not.
+  const SellerBadge.vip()
+    : this._(
+        label: 'VIP',
+        color: const Color(0xFF7B1FA2),
+        asset: 'images/icons/vip_white.png',
+        icon: Icons.diamond,
+      );
+
+  /// Whether a `users.role` / `public_profiles.role` value means VIP.
+  static bool isVipRole(Object? role) =>
+      '${role ?? ''}'.trim().toLowerCase() == 'vip';
+
+  /// Whether [userId] has the VIP role. Reads `public_profiles` on its own
+  /// and returns false on any error, so callers never fail because of it
+  /// (e.g. before the `role` migration is applied).
+  static Future<bool> fetchIsVip(String userId) =>
+      SubscriptionService.isVip(userId);
 
   final String label;
   final Color color;

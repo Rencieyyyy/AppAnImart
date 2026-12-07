@@ -748,6 +748,7 @@ class _DashboardPageState extends State<DashboardPage> {
         case 'Animart Elite':
         case 'Elite':
         case 'Super Premium':
+        case 'VIP': // VIP role: Elite perks
           return 4;
         case 'Animart Pro':
         case 'Pro':
@@ -2120,7 +2121,9 @@ class _DashboardPageState extends State<DashboardPage> {
     final featured = items
         .where(
           (i) =>
-              (i.sellerTier == 'Animart Elite' || i.sellerTier == 'Elite') &&
+              (i.sellerTier == 'Animart Elite' ||
+                  i.sellerTier == 'Elite' ||
+                  i.sellerTier == 'VIP') &&
               i.status != 'sold' &&
               i.status != 'reserved',
         )
