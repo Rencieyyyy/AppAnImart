@@ -3,11 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'cloudinary_function.dart';
-import 'legal.dart';
+import 'friendly_error.dart';
 import 'liveness_check.dart';
 import 'login.dart';
 import 'main.dart';
 import 'services/location_service.dart';
+import 'termsandcondition.dart';
 import 'widgets/city_picker.dart';
 import 'widgets/top_message.dart';
 
@@ -333,7 +334,7 @@ class _SignUpPageState extends State<SignUpPage> {
         if (_selectedIdType == null) return 'Please select the type of your valid ID.';
         if (_validIdBytes == null) return 'Please upload a photo of your valid ID.';
         if (_livenessResult == null) return 'Please complete face verification.';
-        if (!_agreedToTerms) return 'Please agree to the Terms and Conditions.';
+        if (!_agreedToTerms) return 'Please agree to the Terms & Privacy policy.';
         return null;
     }
     return null;
@@ -465,7 +466,11 @@ class _SignUpPageState extends State<SignUpPage> {
         MaterialPageRoute(builder: (context) => const LoginPage()),
       );
     } on AuthException catch (e) {
-      if (mounted) _showSnack(e.message);
+      if (mounted) {
+        _showSnack(friendlyAuthError(e,
+            action: 'signup',
+            fallback: 'Could not create your account. Please try again.'));
+      }
     } catch (e) {
       if (mounted) _showSnack('Something went wrong. Please try again.');
     } finally {
@@ -905,7 +910,7 @@ class _SignUpPageState extends State<SignUpPage> {
 
             const SizedBox(height: 16),
 
-            // ── Terms Checkbox ────────────────────────────
+            // ── Agreement Checkbox ───────────────────────────
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -928,11 +933,36 @@ class _SignUpPageState extends State<SignUpPage> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                                builder: (_) => const TermsAndPrivacyPage()),
+                              builder: (_) => const TermsAndConditionPage(),
+                            ),
                           );
                         },
                         child: const Text(
-                          'Terms and Conditions & Privacy Policy',
+                          'Terms and Conditions',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF4CAF7D),
+                            fontWeight: FontWeight.w600,
+                            decoration: TextDecoration.underline,
+                            decorationColor: Color(0xFF4CAF7D),
+                          ),
+                        ),
+                      ),
+                      const Text(
+                        ' and ',
+                        style: TextStyle(fontSize: 12, color: Colors.black54),
+                      ),
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const TermsAndConditionPage(),
+                            ),
+                          );
+                        },
+                        child: const Text(
+                          'Privacy Policy',
                           style: TextStyle(
                             fontSize: 12,
                             color: Color(0xFF4CAF7D),

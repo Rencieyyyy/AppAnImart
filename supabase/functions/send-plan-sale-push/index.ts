@@ -1,6 +1,6 @@
 // Supabase Edge Function: send-plan-sale-push
 //
-// Delivers queued AniMart notifications to registered devices via Firebase
+// Delivers queued AgriMart notifications to registered devices via Firebase
 // Cloud Messaging (FCM HTTP v1) — this is what reaches users' phones even
 // when the app is closed.
 //

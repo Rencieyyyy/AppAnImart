@@ -5,6 +5,7 @@ import 'login.dart';
 import 'signup.dart'; // ✅ Added missing import
 import 'supabase_config.dart';
 import 'services/push_service.dart';
+import 'services/subscription_service.dart';
 
 /// Convenient shorthand for the Supabase client used across the app.
 final supabase = Supabase.instance.client;
@@ -23,7 +24,19 @@ Future<void> main() async {
   // No-ops until lib/firebase_options.dart is filled in.
   await PushService.init();
   runApp(const AniMartApp());
+
+  // The admin can switch free mode on or off at any time: re-read it on
+  // start and each time the app returns from the background. Open screens
+  // listen to SubscriptionService.enabledNotifier.
+  SubscriptionService.subscriptionsEnabled();
+  _appLifecycle = AppLifecycleListener(
+    onResume: () => SubscriptionService.subscriptionsEnabled(),
+  );
 }
+
+/// Kept for the app's lifetime; see [main].
+// ignore: unused_element
+AppLifecycleListener? _appLifecycle;
 
 class AniMartApp extends StatelessWidget {
   const AniMartApp({super.key});
@@ -40,7 +53,7 @@ class AniMartApp extends StatelessWidget {
       loggedIn = false; // Supabase not initialized (e.g. in widget tests).
     }
     return MaterialApp(
-      title: 'AnI Mart',
+      title: 'AniMart',
       debugShowCheckedModeBanner: false,
       navigatorKey: appNavigatorKey,
       theme: ThemeData(
@@ -90,17 +103,16 @@ class WelcomeScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      child: ClipOval(
-                        child: Image.asset(
-                          'images/animartLOGO.png',
-                          width: 130,
-                          height: 130,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return const Icon(Icons.broken_image,
-                                size: 50, color: Colors.grey);
-                          },
-                        ),
+                      padding: const EdgeInsets.all(8),
+                      child: Image.asset(
+                        'images/animartLOGO.png',
+                        width: 130,
+                        height: 130,
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const Icon(Icons.broken_image,
+                              size: 50, color: Colors.grey);
+                        },
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -216,6 +228,7 @@ class WelcomeScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 16),
                 ],
               ),
             ),

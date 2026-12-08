@@ -247,7 +247,7 @@ begin
       ) || E'\n\n' ||
       'You can now rate this seller from their profile — your review helps '
       || 'other buyers. Only you can see this notification.' || E'\n\n' ||
-      'Thank you for buying on AniMart.' || E'\n' || '— The AniMart Team';
+      'Thank you for buying on AgriMart.' || E'\n' || '— The AgriMart Team';
   else
     -- Tell the party who did NOT cancel.
     v_recipient := case when new.cancelled_by = new.buyer_id
@@ -265,7 +265,7 @@ begin
              then E'\n\nReason: ' || new.cancel_reason else '' end
       ) || E'\n\n' ||
       'The listing is available again. Only you can see this notification.'
-      || E'\n\n' || '— The AniMart Team';
+      || E'\n\n' || '— The AgriMart Team';
   end if;
 
   insert into public.announcements (admin_id, title, body, status, audience, recipient_id)
@@ -375,7 +375,7 @@ as $$
     l.created_at,
     l.seller_id,
     l.status,
-    coalesce(nullif(trim(u.name), ''), 'AniMart User'),
+    coalesce(nullif(trim(u.name), ''), 'AgriMart User'),
     case
       when me.lat is null or me.lng is null
         or u.latitude is null or u.longitude is null then null

@@ -1,61 +1,272 @@
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../friendly_error.dart';
 import '../main.dart';
 
-/// One purchasable plan as shown in the AniMart app.
-///
-/// The app and the admin website now share the same three plan names —
-/// "Free", "Premium", and "Super Premium" — and that exact [label] is what
-/// gets written to `subscriptions.plan`. There is no separate Basic tier and
-/// no key-mapping layer anymore.
+/// Analytics access level granted by an active subscription.
+enum AnalyticsAccess { none, basic, full }
+
+/// Listing placement tier used for feed ranking.
+/// Higher value means higher placement.
+enum PlacementTier { none, priority, top }
+
+/// One purchasable subscription plan shown in the AniMart app.
 class AppPlan {
-  /// App-facing id used inside the Flutter UI.
-  final String id; // 'free' | 'premium' | 'superpremium'
+  /// Stable app-facing id used inside the Flutter UI.
+  final String id; // 'basic' | 'essential' | 'pro' | 'elite'
 
   /// Display name shown to the user AND stored in `subscriptions.plan`.
-  final String label; // 'Free' | 'Premium' | 'Super Premium'
+  final String label;
 
-  /// Short marketing description shown under the label.
+  /// Short description shown under the plan name.
   final String description;
 
-  /// Monthly price in ₱.
+  /// Base price in PHP for the plan's billing period.
   final int price;
+
+  /// Human-readable duration (e.g. "1 month", "1 week", "1 year").
+  final String durationLabel;
+
+  /// Subscription duration in days used by the app for display/logic.
+  final int durationDays;
+
+  /// Billing cycle stored with the subscription request.
+  /// 'monthly' (30d), 'weekly' (7d), or 'yearly' (365d).
+  final String billingCycle;
+
+  /// Maximum number of active listings allowed. `null` means unlimited.
+  final int? maxActiveListings;
+
+  /// Whether the plan grants a standard verified seller badge.
+  final bool verifiedBadge;
+
+  /// Whether the plan grants the Super Premium badge (in addition to verified).
+  final bool superPremiumBadge;
+
+  /// Analytics access included with the plan.
+  final AnalyticsAccess analyticsAccess;
+
+  /// Listing placement priority included with the plan.
+  final PlacementTier placementTier;
+
+  /// Whether the plan includes in-app chat support.
+  final bool chatSupport;
+
+  /// Whether the plan includes featured placement on the homepage banner.
+  final bool homepageBanner;
+
+  /// Optional highlight tag for UI emphasis.
+  final bool popular;
 
   const AppPlan({
     required this.id,
     required this.label,
     required this.description,
     required this.price,
+    required this.durationLabel,
+    required this.durationDays,
+    required this.billingCycle,
+    required this.maxActiveListings,
+    required this.verifiedBadge,
+    required this.superPremiumBadge,
+    required this.analyticsAccess,
+    required this.placementTier,
+    required this.chatSupport,
+    required this.homepageBanner,
+    this.popular = false,
   });
 
-  bool get isFree => price == 0;
+  bool get hasUnlimitedListings => maxActiveListings == null;
 
-  /// e.g. "₱699 / mo" (or "₱0 / mo" for the free tier).
-  String get priceLabel => '₱$price / mo';
+  /// Price label including duration, e.g. "₱99 / week", "Free for 1 month".
+  String get priceLabel {
+    if (price == 0) return 'Free for $durationLabel';
+    final period = switch (billingCycle) {
+      'weekly' => 'week',
+      'yearly' => 'year',
+      _ => 'month',
+    };
+    return '₱$price / $period';
+  }
+
+  /// Short plan period suffix for compact UI.
+  String get periodSuffix => switch (billingCycle) {
+        'weekly' => '/ week',
+        'yearly' => '/ year',
+        _ => '/ month',
+      };
+
+  /// Human-readable listing limit label.
+  String get listingLimitLabel => hasUnlimitedListings
+      ? 'Unlimited active listings'
+      : 'Up to $maxActiveListings active listings';
 }
 
-/// Live pricing for one plan from the admin-managed `prices` table: the
-/// current base price plus any promo discount still within its deadline.
+/// Feature entitlements resolved from the user's active, admin-approved
+/// subscription. A user without an active approved subscription gets [none].
+class PlanEntitlements {
+  final String planId;
+  final String planLabel;
+  final bool isActive;
+  final int? maxActiveListings; // null => unlimited
+  final bool verifiedBadge;
+  final bool superPremiumBadge;
+  final AnalyticsAccess analyticsAccess;
+  final PlacementTier placementTier;
+  final bool chatSupport;
+  final bool homepageBanner;
+  final int durationDays;
+
+  /// The perks come from the VIP role, not (only) a subscription. [planId] /
+  /// [planLabel] still name the user's real plan, or 'vip' / 'VIP' if none.
+  final bool isVip;
+
+  /// The admin has turned subscriptions off (free launch period). Set for
+  /// every user while it lasts, VIP or not; [isVip] still tells VIPs apart.
+  final bool isFreeMode;
+
+  const PlanEntitlements({
+    required this.planId,
+    required this.planLabel,
+    required this.isActive,
+    required this.maxActiveListings,
+    required this.verifiedBadge,
+    required this.superPremiumBadge,
+    required this.analyticsAccess,
+    required this.placementTier,
+    required this.chatSupport,
+    required this.homepageBanner,
+    required this.durationDays,
+    this.isVip = false,
+    this.isFreeMode = false,
+  });
+
+  /// No active, admin-approved subscription: no plan features are available.
+  static const none = PlanEntitlements(
+    planId: 'none',
+    planLabel: 'No Active Plan',
+    isActive: false,
+    maxActiveListings: 0,
+    verifiedBadge: false,
+    superPremiumBadge: false,
+    analyticsAccess: AnalyticsAccess.none,
+    placementTier: PlacementTier.none,
+    chatSupport: false,
+    homepageBanner: false,
+    durationDays: 0,
+  );
+
+  bool get hasUnlimitedListings => isActive && maxActiveListings == null;
+  bool get canCreateListings => isActive && (maxActiveListings == null || (maxActiveListings ?? 0) > 0);
+  bool get hasBasicAnalytics => isActive && analyticsAccess != AnalyticsAccess.none;
+  bool get hasFullAnalytics => isActive && analyticsAccess == AnalyticsAccess.full;
+  bool get hasPriorityPlacement => isActive && placementTier != PlacementTier.none;
+  bool get hasTopPlacement => isActive && placementTier == PlacementTier.top;
+
+  /// Numeric rank for feed ordering (higher = shown earlier).
+  int get placementRank => switch (placementTier) {
+        PlacementTier.top => 3,
+        PlacementTier.priority => 2,
+        PlacementTier.none => 1,
+      };
+
+  /// Seller-tier label understood by UI/feed code.
+  String get sellerTierLabel {
+    if (!isActive) return 'None';
+    return switch (planId) {
+      'elite' => 'Animart Elite',
+      'pro' => 'Animart Pro',
+      'essential' => 'Animart Essential',
+      'basic' => 'Animart Basic',
+      _ => 'None',
+    };
+  }
+
+  static PlanEntitlements fromPlan(AppPlan plan) => PlanEntitlements(
+        planId: plan.id,
+        planLabel: plan.label,
+        isActive: true,
+        maxActiveListings: plan.maxActiveListings,
+        verifiedBadge: plan.verifiedBadge,
+        superPremiumBadge: plan.superPremiumBadge,
+        analyticsAccess: plan.analyticsAccess,
+        placementTier: plan.placementTier,
+        chatSupport: plan.chatSupport,
+        homepageBanner: plan.homepageBanner,
+        durationDays: plan.durationDays,
+      );
+
+  /// Elite perks for a VIP user, keeping their real plan's name (if any).
+  static PlanEntitlements forVip(AppPlan? realPlan, {bool freeMode = false}) {
+    final elite = SubscriptionService.planById('elite');
+    return PlanEntitlements(
+      planId: realPlan?.id ?? 'vip',
+      planLabel: realPlan?.label ?? 'VIP',
+      isActive: true,
+      maxActiveListings: elite.maxActiveListings,
+      verifiedBadge: elite.verifiedBadge,
+      superPremiumBadge: elite.superPremiumBadge,
+      analyticsAccess: elite.analyticsAccess,
+      placementTier: elite.placementTier,
+      chatSupport: elite.chatSupport,
+      homepageBanner: elite.homepageBanner,
+      durationDays: realPlan?.durationDays ?? 0,
+      isVip: true,
+      isFreeMode: freeMode,
+    );
+  }
+
+  /// Free launch period: every feature that works on the user's own account
+  /// (listings, analytics, chat support) at the Elite level.
+  ///
+  /// Badges, placement and the homepage banner stay on the real plan: other
+  /// users' feeds rank sellers by their real tier (`seller_tiers`), so
+  /// granting them here would only make the app claim a boost nobody sees.
+  static PlanEntitlements forFreeMode(AppPlan? realPlan) {
+    final elite = SubscriptionService.planById('elite');
+    return PlanEntitlements(
+      planId: realPlan?.id ?? 'free',
+      planLabel: realPlan?.label ?? 'Free launch',
+      isActive: true,
+      maxActiveListings: elite.maxActiveListings,
+      verifiedBadge: realPlan?.verifiedBadge ?? false,
+      superPremiumBadge: realPlan?.superPremiumBadge ?? false,
+      analyticsAccess: elite.analyticsAccess,
+      placementTier: realPlan?.placementTier ?? PlacementTier.none,
+      chatSupport: elite.chatSupport,
+      homepageBanner: realPlan?.homepageBanner ?? false,
+      durationDays: realPlan?.durationDays ?? 0,
+      isFreeMode: true,
+    );
+  }
+}
+
+/// Live pricing for one plan from the admin-managed `prices` table.
 class PlanPricing {
-  /// Monthly base price in ₱ before any discount.
+  /// Base price in PHP before any discount for the plan's period.
   final double price;
 
   /// Live admin-set discount percent (0 = none).
   final double discountPercent;
 
-  const PlanPricing({required this.price, this.discountPercent = 0});
+  /// Optional admin-configured listing capacity override.
+  final int? listingCapacity;
+
+  const PlanPricing({
+    required this.price,
+    this.discountPercent = 0,
+    this.listingCapacity,
+  });
 
   bool get discounted => discountPercent > 0 && price > 0;
 
-  /// Monthly price with the discount applied.
+  /// Effective price with discount applied.
   double get effectivePrice =>
       discounted ? price * (1 - discountPercent / 100) : price;
 }
 
-/// One GCash receiving account from the admin-managed `payment_methods`
-/// table. The app only ever reads this table — the super admin maintains it.
+/// One GCash receiving account from the admin-managed `payment_methods` table.
 class PaymentAccount {
   final String id;
   final String name;
@@ -72,17 +283,12 @@ class PaymentAccount {
   bool get hasQr => qrUrl.startsWith('http');
 }
 
-/// GCash payment details for the "Pay with GCash" sheet: every active
-/// receiving account (`payment_methods`, primary first) plus the global
-/// instructions from `app_settings.premium_payment_instructions`.
+/// GCash payment details for the "Pay with GCash" sheet.
 class PaymentDetails {
   final List<PaymentAccount> accounts;
   final String instructions;
 
-  const PaymentDetails({
-    this.accounts = const [],
-    this.instructions = '',
-  });
+  const PaymentDetails({this.accounts = const [], this.instructions = ''});
 
   bool get hasGcash => accounts.isNotEmpty;
 }
@@ -91,80 +297,146 @@ class PaymentDetails {
 class ReceiptUploadException implements Exception {
   final String message;
   const ReceiptUploadException(this.message);
-
   @override
   String toString() => message;
 }
 
-/// The user's resolved active plan, including how it's billed.
+/// The user's resolved active subscription state.
 class ActivePlan {
-  /// 'Free' | 'Premium' | 'Super Premium'.
+  /// Canonical plan label, or 'None' when there is no active approved plan.
   final String label;
 
-  /// 'monthly' | 'yearly' (Free is always 'monthly').
+  /// 'monthly' | 'weekly' | 'yearly' (informational; 'monthly' when none).
   final String billingCycle;
 
   const ActivePlan(this.label, this.billingCycle);
 
-  bool get isYearly => billingCycle == 'yearly';
+  bool get hasActiveSubscription =>
+      label != 'None' && SubscriptionService.planForLabel(label) != null;
+  AppPlan? get plan => SubscriptionService.planForLabel(label);
 }
 
 /// Reads and writes the `subscriptions` table that the admin website manages.
 class SubscriptionService {
   SubscriptionService._();
 
-  /// The plans offered in-app, in display order. The [label] is the value
-  /// stored in `subscriptions.plan`.
+  /// Subscription plans offered in-app, in display order.
   static const List<AppPlan> plans = [
     AppPlan(
-      id: 'free',
-      label: 'Free',
-      description: 'Basic browsing, view listings',
+      id: 'basic',
+      label: 'Animart Basic',
+      description: '1-month free trial for new sellers',
       price: 0,
+      durationLabel: '1 month',
+      durationDays: 30,
+      billingCycle: 'monthly',
+      maxActiveListings: 3,
+      verifiedBadge: false,
+      superPremiumBadge: false,
+      analyticsAccess: AnalyticsAccess.none,
+      placementTier: PlacementTier.none,
+      chatSupport: false,
+      homepageBanner: false,
     ),
     AppPlan(
-      id: 'premium',
-      label: 'Premium',
-      description: 'Post listings, buyer messaging',
-      price: 699,
+      id: 'essential',
+      label: 'Animart Essential',
+      description: 'Starter plan for growing sellers',
+      price: 99,
+      durationLabel: '1 week',
+      durationDays: 7,
+      billingCycle: 'weekly',
+      maxActiveListings: 10,
+      verifiedBadge: true,
+      superPremiumBadge: false,
+      analyticsAccess: AnalyticsAccess.basic,
+      placementTier: PlacementTier.priority,
+      chatSupport: true,
+      homepageBanner: false,
     ),
     AppPlan(
-      id: 'superpremium',
-      label: 'Super Premium',
-      description: 'All features + priority support',
-      price: 1299,
+      id: 'pro',
+      label: 'Animart Pro',
+      description: 'For serious livestock traders',
+      price: 299,
+      durationLabel: '1 month',
+      durationDays: 30,
+      billingCycle: 'monthly',
+      maxActiveListings: null,
+      verifiedBadge: true,
+      superPremiumBadge: false,
+      analyticsAccess: AnalyticsAccess.full,
+      placementTier: PlacementTier.priority,
+      chatSupport: true,
+      homepageBanner: false,
+      popular: true,
+    ),
+    AppPlan(
+      id: 'elite',
+      label: 'Animart Elite',
+      description: 'Maximum visibility and premium benefits',
+      price: 2999,
+      durationLabel: '1 year',
+      durationDays: 365,
+      billingCycle: 'yearly',
+      maxActiveListings: null,
+      verifiedBadge: true,
+      superPremiumBadge: true,
+      analyticsAccess: AnalyticsAccess.full,
+      placementTier: PlacementTier.top,
+      chatSupport: true,
+      homepageBanner: true,
     ),
   ];
 
-  /// Looks up an [AppPlan] by its app-facing [id], defaulting to Free.
   static AppPlan planById(String id) =>
       plans.firstWhere((p) => p.id == id, orElse: () => plans.first);
 
-  /// Live prices and promo discounts keyed by app-facing plan id, from the
-  /// `prices` rows the admin website manages. A discount only counts while
-  /// its `promo_deadline` hasn't passed (same rule as the plans page).
-  /// Returns an empty map on failure so callers fall back to static prices.
+  /// Returns the plan matching a canonical/legacy label, or null if unknown.
+  static AppPlan? planForLabel(String? label) {
+    final canonical = labelForDbPlan(label);
+    if (canonical == 'None') return null;
+    for (final p in plans) {
+      if (p.label == canonical) return p;
+    }
+    return null;
+  }
+
+  /// Live prices and promo discounts keyed by app-facing plan id.
+  /// Tries new plan names first, then legacy names for compatibility.
   static Future<Map<String, PlanPricing>> fetchPricing() async {
     const idByPlan = {
-      'Free': 'free',
-      'Premium': 'premium',
-      'Super Premium': 'superpremium',
+      'Animart Basic': 'basic',
+      'Basic': 'basic',
+      'Free': 'basic',
+      'Animart Essential': 'essential',
+      'Essential': 'essential',
+      'Animart Pro': 'pro',
+      'Pro': 'pro',
+      'Premium': 'pro',
+      'Animart Elite': 'elite',
+      'Elite': 'elite',
+      'Super Premium': 'elite',
     };
     try {
       final rows = await supabase
           .from('prices')
-          .select('plan, price, discount_percent, promo_deadline');
+          .select('plan, price, discount_percent, promo_deadline, listing_capacity');
       final pricing = <String, PlanPricing>{};
       for (final row in (rows as List)) {
         final r = row as Map<String, dynamic>;
         final id = idByPlan[(r['plan'] as String?)?.trim()];
         if (id == null) continue;
+        // Prefer the first (or most specific) match; do not overwrite if set.
+        if (pricing.containsKey(id)) continue;
         final deadline = DateTime.tryParse('${r['promo_deadline'] ?? ''}');
         final promoLive = deadline == null || deadline.isAfter(DateTime.now());
+        final fallback = planById(id).price.toDouble();
         pricing[id] = PlanPricing(
-          price: (r['price'] as num?)?.toDouble() ?? planById(id).price.toDouble(),
+          price: (r['price'] as num?)?.toDouble() ?? fallback,
           discountPercent:
               promoLive ? (r['discount_percent'] as num?)?.toDouble() ?? 0 : 0,
+          listingCapacity: (r['listing_capacity'] as num?)?.toInt(),
         );
       }
       return pricing;
@@ -173,52 +445,90 @@ class SubscriptionService {
     }
   }
 
-  /// Normalises a `subscriptions.plan` value to the app-facing label.
+  /// Normalises a stored plan value to the app-facing canonical label.
   ///
-  /// New rows already store the label ('Free'/'Premium'/'Super Premium'). This
-  /// also folds any legacy keys ('free'/'basic'/'pro'/'elite') onto the new
-  /// names so old, un-migrated rows still display correctly.
+  /// Legacy values are mapped forward:
+  /// - Free/Basic -> Animart Basic
+  /// - Premium/Pro -> Animart Pro
+  /// - Super Premium/Elite -> Animart Elite
+  /// Unknown/empty means no active plan label context.
   static String labelForDbPlan(String? dbPlan) {
     final key = (dbPlan ?? '').toLowerCase().trim();
     switch (key) {
       case '':
+      case 'none':
+      case 'no active plan':
+        return 'None';
+      case 'animart basic':
+      case 'basic':
       case 'free':
-        return 'Free';
-      case 'basic': // Basic is retired — fold into Premium.
+        return 'Animart Basic';
+      case 'animart essential':
+      case 'essential':
+        return 'Animart Essential';
+      case 'animart pro':
       case 'pro':
       case 'premium':
-        return 'Premium';
+        return 'Animart Pro';
+      case 'animart elite':
       case 'elite':
       case 'super premium':
-        return 'Super Premium';
+        return 'Animart Elite';
       default:
-        // Unknown value: title-case it so it's still readable.
+        // Title-case unknown values for readability.
         return key[0].toUpperCase() + key.substring(1);
     }
   }
 
-  /// Subscription statuses that count as a live, paid plan. The admin website
-  /// marks an approved request as `'approved'`; `'active'` is kept for any
-  /// legacy rows. Anything else (pending / expired / rejected) is treated as
-  /// Free.
+  /// Subscription statuses that count as a live subscription.
   static const Set<String> _activeStatuses = {'approved', 'active'};
 
-  /// The app-facing label of the user's currently *active* plan, or 'Free' if
-  /// they have no live subscription.
-  static Future<String> activePlanLabel() async =>
-      (await activePlan()).label;
+  /// Returns the canonical active plan label, or 'None' when unavailable.
+  static Future<String> activePlanLabel() async => (await activePlan()).label;
 
-  /// The user's currently *active* plan and its billing cycle; 'Free' /
-  /// 'monthly' when they have no live subscription. A row counts only when
-  /// its status is approved/active AND it hasn't passed its `expires_at`.
-  static Future<ActivePlan> activePlan() async {
-    const free = ActivePlan('Free', 'monthly');
-    final user = supabase.auth.currentUser;
-    if (user == null) return free;
+  /// Latest known state of the admin's subscriptions switch (true = normal,
+  /// false = free launch period). Every [subscriptionsEnabled] call updates
+  /// it; open screens listen so they pick up a change on app resume.
+  static final ValueNotifier<bool> enabledNotifier = ValueNotifier(true);
+
+  /// Reads the admin's switch (`rpc('subscriptions_enabled')`). Never cached:
+  /// the admin can flip it at any time. On any error returns true (normal
+  /// plan rules), so a network failure neither hands out free features nor
+  /// blocks paying users. Only the admin website writes the setting.
+  static Future<bool> subscriptionsEnabled() async {
+    var enabled = true;
     try {
-      // Fetch the user's rows and resolve the active one client-side. This is
-      // robust to multiple approved rows and avoids depending on the exact
-      // status string the admin writes.
+      final result = await supabase.rpc('subscriptions_enabled');
+      enabled = result != false; // only an explicit false means free mode
+    } catch (_) {}
+    enabledNotifier.value = enabled;
+    return enabled;
+  }
+
+  /// Whether [userId] has `role = 'vip'`. VIP users get Elite perks (see
+  /// [activeEntitlements]) but keep their own plan. False on any error.
+  static Future<bool> isVip(String userId) async {
+    if (userId.isEmpty) return false;
+    try {
+      final row = await supabase
+          .from('public_profiles')
+          .select('role')
+          .eq('id', userId)
+          .maybeSingle();
+      return '${row?['role'] ?? ''}'.trim().toLowerCase() == 'vip';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Returns the user's currently active, admin-approved, non-expired plan.
+  /// If there is none, returns [ActivePlan]('None', 'monthly'). The VIP role
+  /// does not change this — it only changes [activeEntitlements].
+  static Future<ActivePlan> activePlan() async {
+    const none = ActivePlan('None', 'monthly');
+    final user = supabase.auth.currentUser;
+    if (user == null) return none;
+    try {
       final rows = await supabase
           .from('subscriptions')
           .select('plan, status, expires_at, started_at, billing_cycle')
@@ -231,21 +541,69 @@ class SubscriptionService {
         final status = (r['status'] as String?)?.toLowerCase().trim() ?? '';
         if (!_activeStatuses.contains(status)) continue;
         final expires = DateTime.tryParse('${r['expires_at']}')?.toUtc();
-        if (expires != null && !expires.isAfter(now)) continue; // expired
+        if (expires != null && !expires.isAfter(now)) continue;
+
+        final label = labelForDbPlan(r['plan'] as String?);
+        final plan = planForLabel(label);
+        if (plan == null) continue;
+
         final cycle = (r['billing_cycle'] as String?)?.toLowerCase().trim();
-        return ActivePlan(
-          labelForDbPlan(r['plan'] as String?),
-          cycle == 'yearly' ? 'yearly' : 'monthly',
-        );
+        final normalizedCycle = switch (cycle) {
+          'weekly' => 'weekly',
+          'yearly' => 'yearly',
+          _ => 'monthly',
+        };
+        return ActivePlan(plan.label, normalizedCycle);
       }
-      return free;
+      return none;
     } catch (_) {
-      return free;
+      return none;
     }
   }
 
-  /// The signed-in user's most recent subscription row, or null if none /
-  /// not signed in / unreadable.
+  /// Resolves feature entitlements from the user's active approved
+  /// subscription. VIP users get the Elite plan's perks whatever their plan;
+  /// while subscriptions are disabled everyone gets [PlanEntitlements.forFreeMode].
+  /// Subscriptions rows are never touched: free mode sits on top of plans.
+  static Future<PlanEntitlements> activeEntitlements() async {
+    final user = supabase.auth.currentUser;
+    final results = await Future.wait<Object>([
+      activePlan(),
+      if (user != null) isVip(user.id) else Future.value(false),
+      subscriptionsEnabled(),
+    ]);
+    final active = results[0] as ActivePlan;
+    final vip = results[1] == true;
+    final freeMode = results[2] == false;
+    final plan = active.hasActiveSubscription ? active.plan : null;
+    if (vip) return PlanEntitlements.forVip(plan, freeMode: freeMode);
+    if (freeMode) return PlanEntitlements.forFreeMode(plan);
+    if (plan == null) {
+      return PlanEntitlements.none;
+    }
+    return PlanEntitlements.fromPlan(plan);
+  }
+
+  /// Returns a placement rank for a canonical seller tier label.
+  static int placementRankForTier(String? tierLabel) {
+    final plan = planForLabel(tierLabel);
+    if (plan == null) return 0;
+    return PlanEntitlements.fromPlan(plan).placementRank;
+  }
+
+  /// Whether the tier label represents an Elite (top placement) seller.
+  static bool isEliteTier(String? tierLabel) =>
+      planForLabel(tierLabel)?.id == 'elite';
+
+  /// Whether the tier label should show a verified seller badge.
+  static bool tierHasVerifiedBadge(String? tierLabel) =>
+      planForLabel(tierLabel)?.verifiedBadge == true;
+
+  /// Whether the tier label should show the Super Premium badge.
+  static bool tierHasSuperPremiumBadge(String? tierLabel) =>
+      planForLabel(tierLabel)?.superPremiumBadge == true;
+
+  /// The signed-in user's most recent subscription row, or null.
   static Future<Map<String, dynamic>?> currentSubscription() async {
     final user = supabase.auth.currentUser;
     if (user == null) return null;
@@ -268,19 +626,12 @@ class SubscriptionService {
     return sub != null && '${sub['status']}' == 'pending';
   }
 
-  /// Admin-editable payment instructions shown after a premium request
-  /// (`app_settings.premium_payment_instructions`). '' when unreadable.
+  /// Admin-editable payment instructions shown after a plan request.
   static Future<String> fetchPaymentInstructions() async {
     return (await fetchPaymentDetails()).instructions;
   }
 
-  /// The GCash payment details for the "Pay with GCash" sheet: every active
-  /// account from `payment_methods` (primary first) plus the global
-  /// instructions. Missing pieces just hide their section in the UI.
-  ///
-  /// The legacy `app_settings` keys (`gcash_number` / `gcash_account_name` /
-  /// `gcash_qr_url`) are kept in sync with the primary account by a DB
-  /// trigger for OLD app builds only — never read or write them here.
+  /// Active GCash payment details and global instructions.
   static Future<PaymentDetails> fetchPaymentDetails() async {
     var accounts = const <PaymentAccount>[];
     try {
@@ -298,9 +649,7 @@ class SubscriptionService {
             qrUrl: ((r['qr_url'] as String?) ?? '').trim(),
           ),
       ].where((a) => a.number.isNotEmpty).toList();
-    } catch (_) {
-      // Table unreadable — the sheet just won't show account rows.
-    }
+    } catch (_) {}
 
     var instructions = '';
     try {
@@ -317,13 +666,7 @@ class SubscriptionService {
 
   // ── Receipt upload (pay-first flow) ─────────────────────────────────────
 
-  /// Private Storage bucket holding payment-receipt screenshots. Never build
-  /// public URLs from it — the admin panel (and [receiptSignedUrl]) use
-  /// signed URLs.
   static const String receiptBucket = 'payment-receipts';
-
-  /// Max receipt size accepted by the bucket (5 MB), checked client-side too
-  /// so the user gets a clear message instead of a storage error.
   static const int maxReceiptBytes = 5 * 1024 * 1024;
 
   static const Map<String, String> _receiptContentTypes = {
@@ -333,12 +676,7 @@ class SubscriptionService {
     'webp': 'image/webp',
   };
 
-  /// Uploads a GCash receipt screenshot to the private [receiptBucket] under
-  /// the signed-in user's own folder (`<uid>/<ms>.<ext>` — the only prefix
-  /// its RLS allows). Returns the storage object PATH, which is what gets
-  /// stored in `subscriptions.receipt_url` (the admin panel opens it with a
-  /// signed URL). Throws [ReceiptUploadException] with a user-facing message
-  /// on failure.
+  /// Uploads a GCash receipt screenshot and returns the storage object path.
   static Future<String> uploadReceipt(Uint8List bytes, String filename) async {
     final user = supabase.auth.currentUser;
     if (user == null) {
@@ -364,17 +702,14 @@ class SubscriptionService {
             fileOptions: FileOptions(contentType: contentType),
           );
       return path;
-    } on StorageException catch (e) {
-      throw ReceiptUploadException('Receipt upload failed: ${e.message}');
     } catch (e) {
-      throw ReceiptUploadException('Receipt upload failed: $e');
+      throw ReceiptUploadException(friendlyError(e,
+          action: 'upload_receipt',
+          fallback: 'Could not upload your receipt. Please try again.'));
     }
   }
 
-  /// A short-lived signed URL for one of the user's OWN receipts (the bucket
-  /// is private; its select policy only lets users read their own folder).
-  /// Null for a null/empty [path] (legacy requests have no receipt) or when
-  /// signing fails.
+  /// Signed URL for one of the user's own receipts.
   static Future<String?> receiptSignedUrl(String? path) async {
     final p = (path ?? '').trim();
     if (p.isEmpty) return null;
@@ -385,9 +720,7 @@ class SubscriptionService {
     }
   }
 
-  /// Support contact details the super admin configured in `app_settings`
-  /// (`support_phone` / `support_email`). Empty values simply hide their row
-  /// in the Customer Service sheet — nothing hardcoded is ever shown.
+  /// Support contact details the super admin configured in `app_settings`.
   static Future<Map<String, String>> fetchSupportContacts() async {
     try {
       final rows = await supabase
@@ -403,47 +736,37 @@ class SubscriptionService {
     }
   }
 
-  /// Submits a premium request for [plan] — pay-first flow.
+  /// Submits a subscription request for [plan] (pay-first flow).
   ///
-  /// Returns `null` on success, or a user-facing error message. Selecting the
-  /// free plan is a no-op (it needs no admin approval). The inserted row lands
-  /// in the admin website's pending queue with `status = 'pending'`.
+  /// All plans require admin approval before features are granted, including
+  /// the free 1-month Animart Basic trial. A valid GCash receipt/proof and
+  /// reference number must be attached so the request can be reviewed.
   ///
-  /// [receiptPath] is REQUIRED for paid plans: the storage object path (not a
-  /// URL) returned by [uploadReceipt] — the user pays and attaches their
-  /// GCash receipt BEFORE anything is submitted. If this insert fails after a
-  /// successful upload, retry with the same path so the receipt isn't
-  /// re-uploaded.
-  ///
-  /// With [yearly] the request is for the yearly billing cycle: the stored
-  /// price is 10× the monthly one (2 months free), matching the plans page.
-  ///
-  /// [monthlyPrice] is the live per-month price the user was shown (admin-set
-  /// base with any promo discount applied); without it the static fallback
-  /// price is stored — which would over-charge during a sale.
-  ///
-  /// [referenceNumber] is the GCash payment reference number the user copied
-  /// from their receipt, stored so the admin can verify the payment.
-  static Future<String?> requestPlan(AppPlan plan,
-      {required String receiptPath,
-      String referenceNumber = '',
-      bool yearly = false,
-      double? monthlyPrice}) async {
+  /// [effectivePrice] is the final amount the user is paying for this plan's
+  /// period (after any admin discount shown in-app). When omitted, the plan's
+  /// base [AppPlan.price] is used.
+  static Future<String?> requestPlan(
+    AppPlan plan, {
+    required String receiptPath,
+    String referenceNumber = '',
+    bool yearly = false, // kept for call-site compatibility; ignored for fixed-duration plans
+    double? effectivePrice,
+  }) async {
     final user = supabase.auth.currentUser;
     if (user == null) return 'You must be signed in to choose a plan.';
-    if (plan.isFree) return null; // free tier needs no approval
     if (receiptPath.trim().isEmpty) {
-      return 'Please attach your GCash receipt first.';
+      return 'Please attach your GCash receipt or payment proof first.';
+    }
+    if (referenceNumber.trim().isEmpty) {
+      return 'Please enter the reference number from your payment receipt.';
     }
 
-    final monthly = (monthlyPrice != null && monthlyPrice > 0)
-        ? monthlyPrice
+    final due = (effectivePrice != null && effectivePrice >= 0)
+        ? effectivePrice
         : plan.price.toDouble();
-    final price =
-        double.parse((yearly ? monthly * 10 : monthly).toStringAsFixed(2));
+    final price = double.parse(due.toStringAsFixed(2));
 
     try {
-      // Don't stack duplicate pending requests for the same user.
       final existing = await supabase
           .from('subscriptions')
           .select('id')
@@ -458,18 +781,19 @@ class SubscriptionService {
         'user_id': user.id,
         'plan': plan.label,
         'price': price,
-        'billing_cycle': yearly ? 'yearly' : 'monthly',
+        'billing_cycle': plan.billingCycle,
         'status': 'pending',
         'requested_at': DateTime.now().toUtc().toIso8601String(),
-        // Storage object path in the private receipts bucket; the admin
-        // panel opens it with a signed URL.
         'receipt_url': receiptPath.trim(),
-        if (referenceNumber.trim().isNotEmpty)
-          'reference_number': referenceNumber.trim(),
+        'reference_number': referenceNumber.trim(),
       });
       return null;
     } catch (e) {
-      return 'Could not submit request: $e';
+      return friendlyError(
+        e,
+        action: 'request_plan',
+        fallback: 'Could not send your request. Please try again.',
+      );
     }
   }
 }

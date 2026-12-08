@@ -71,8 +71,8 @@ begin
       ) || E'\n\n' ||
       'Open the app to enjoy your new plan benefits. Only you can see this '
       || 'notification.' || E'\n\n' ||
-      'Thank you for subscribing to AniMart.' || E'\n' ||
-      '— The AniMart Team';
+      'Thank you for subscribing to AgriMart.' || E'\n' ||
+      '— The AgriMart Team';
   else
     v_title := format('Subscription Request Update — %s Plan', v_plan);
     v_body :=
@@ -86,8 +86,8 @@ begin
       ) || E'\n\n' ||
       'You are welcome to submit a new request anytime from Profile → '
       || 'Premium Subscription. Only you can see this notification.' || E'\n\n' ||
-      'Thank you for using AniMart.' || E'\n' ||
-      '— The AniMart Team';
+      'Thank you for using AgriMart.' || E'\n' ||
+      '— The AgriMart Team';
   end if;
 
   insert into public.announcements (admin_id, title, body, status, audience, recipient_id)

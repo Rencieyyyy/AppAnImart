@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'seller.dart';
 import 'seller_analytics.dart';
@@ -10,7 +12,10 @@ import 'main.dart';
 import 'services/marketplace_service.dart';
 import 'services/notification_service.dart';
 import 'services/subscription_service.dart';
-import 'widgets/notification_dot.dart';
+import 'services/livestock_categories.dart';
+import 'chats_page.dart';
+import 'services/chat_service.dart';
+import 'widgets/app_bottom_nav.dart';
 import 'widgets/top_message.dart';
 
 // ─── Data model ──────────────────────────────────────────────────────────────
@@ -55,7 +60,6 @@ class LivestockItem {
   });
 }
 
-
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 class DashboardPage extends StatefulWidget {
@@ -63,7 +67,6 @@ class DashboardPage extends StatefulWidget {
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
-  
 }
 
 class _DashboardPageState extends State<DashboardPage> {
@@ -75,14 +78,7 @@ class _DashboardPageState extends State<DashboardPage> {
   // "All" is the default landing section; a specific category is a filter.
   bool _showAllCategories = true;
 
-  final List<String> _categories = [
-    'Poultry',
-    'Small Livestock',
-    'Large Livestock',
-    'Aquaculture',
-    'Ornamental Fish',
-    'Hatching & Breeding Products',
-  ];
+  final List<String> _categories = kLivestockCategories;
 
   // Search & filter
   String _searchQuery = '';
@@ -117,6 +113,12 @@ class _DashboardPageState extends State<DashboardPage> {
   // Red dot on the announcements nav icon while unseen announcements exist.
   bool _hasUnseenAnnouncements = false;
 
+  // Unread messages across every chat — the badge on the header's chat icon.
+  int _unreadChats = 0;
+
+  // Realtime nudge so the badge updates the moment a message lands.
+  StreamSubscription? _chatSub;
+
   // ── Show plan popup on first load ─────────────────────────────────────────
 
   @override
@@ -130,19 +132,37 @@ class _DashboardPageState extends State<DashboardPage> {
     NotificationService.hasUnseenAnnouncements().then((v) {
       if (mounted && v) setState(() => _hasUnseenAnnouncements = true);
     });
+    _loadUnreadChats();
+    try {
+      _chatSub = ChatService.conversationStream().listen(
+        (_) => _loadUnreadChats(),
+        onError: (e) => debugPrint('Chat badge stream error: $e'),
+      );
+    } catch (e) {
+      debugPrint('Chat badge stream failed: $e');
+    }
     if (!_planDialogShown) {
-      // Once per app session, after the first frame renders, decide what to
-      // show the user: Super Premium members see a compact sales snapshot
-      // popup with a shortcut to their full analytics page (an exclusive perk
-      // of that tier); free members see the "choose a plan" popup; Premium
-      // members see neither.
+      // Once per app session, decide what to show after first frame:
+      // - Full analytics plans (Pro/Elite): show compact analytics snapshot.
+      // - No active, admin-approved subscription: prompt to choose a plan.
+      // - Other active plans (Basic/Essential): no popup.
       _planDialogShown = true;
       WidgetsBinding.instance.addPostFrameCallback((_) async {
-        final plan = await SubscriptionService.activePlanLabel();
+        final entitlements = await SubscriptionService.activeEntitlements();
         if (!mounted) return;
-        if (plan == 'Super Premium') {
-          showAnalyticsSnapshot(context, plan);
-        } else if (plan != 'Premium') {
+        // Free mode unlocks analytics for everyone, but the launch popup
+        // stays for real Pro/Elite plans and VIPs, not every buyer.
+        final paidFullAnalytics =
+            !entitlements.isFreeMode ||
+            entitlements.isVip ||
+            SubscriptionService.plans.any(
+              (p) =>
+                  p.id == entitlements.planId &&
+                  p.analyticsAccess == AnalyticsAccess.full,
+            );
+        if (entitlements.hasFullAnalytics && paidFullAnalytics) {
+          showAnalyticsSnapshot(context);
+        } else if (!entitlements.isActive) {
           _showPlanDialog();
         }
       });
@@ -173,10 +193,12 @@ class _DashboardPageState extends State<DashboardPage> {
   Future<void> _loadReservedForMe() async {
     final txs = await MarketplaceService.fetchTransactions(asSeller: false);
     if (!mounted) return;
-    setState(() => _reservedForMe = {
-          for (final t in txs)
-            if (t.isReserved) t.listingId,
-        });
+    setState(
+      () => _reservedForMe = {
+        for (final t in txs)
+          if (t.isReserved) t.listingId,
+      },
+    );
   }
 
   /// Whether the signed-in user owns [item] (owners can't favourite their
@@ -266,8 +288,9 @@ class _DashboardPageState extends State<DashboardPage> {
           .select('*, seller:public_profiles(name)')
           .inFilter('status', ['active', 'sold', 'reserved']);
       if (uid != null) query = query.neq('seller_id', uid);
-      final rows = await query.order('created_at', ascending: false).range(
-          nextPage * _pageSize, nextPage * _pageSize + _pageSize - 1);
+      final rows = await query
+          .order('created_at', ascending: false)
+          .range(nextPage * _pageSize, nextPage * _pageSize + _pageSize - 1);
       final items = await _mapRows(rows as List);
       if (!mounted) return;
       setState(() {
@@ -295,11 +318,10 @@ class _DashboardPageState extends State<DashboardPage> {
       var search = supabase
           .from('listings')
           .select('*, seller:public_profiles(name)')
-          .inFilter('status', ['active', 'sold', 'reserved']).or(
-              'title.ilike.%$q%,category.ilike.%$q%,breed.ilike.%$q%');
+          .inFilter('status', ['active', 'sold', 'reserved'])
+          .or('title.ilike.%$q%,category.ilike.%$q%,breed.ilike.%$q%');
       if (uid != null) search = search.neq('seller_id', uid);
-      final rows =
-          await search.order('created_at', ascending: false).limit(50);
+      final rows = await search.order('created_at', ascending: false).limit(50);
       final items = await _mapRows(rows as List);
       // Stale responses (query changed while in flight) are dropped.
       if (!mounted || _searchQuery.trim() != q) return;
@@ -311,11 +333,11 @@ class _DashboardPageState extends State<DashboardPage> {
 
   /// Pull-to-refresh: reloads the feed plus the per-user state behind it.
   Future<void> _refreshAll() => Future.wait([
-        _loadItems(),
-        _loadFavorites(),
-        _loadBlocked(),
-        _loadReservedForMe(),
-      ]);
+    _loadItems(),
+    _loadFavorites(),
+    _loadBlocked(),
+    _loadReservedForMe(),
+  ]);
 
   /// Shared row → item mapping, including the seller-tier lookup.
   Future<List<LivestockItem>> _mapRows(List rows) async {
@@ -325,13 +347,15 @@ class _DashboardPageState extends State<DashboardPage> {
     // subscriptions directly (RLS), so we go through the seller_tiers RPC.
     final sellerIds = <String>{
       for (final r in rows)
-        if ('${(r as Map)['seller_id'] ?? ''}'.isNotEmpty) '${r['seller_id']}'
+        if ('${(r as Map)['seller_id'] ?? ''}'.isNotEmpty) '${r['seller_id']}',
     }.toList();
     final tierBySeller = <String, String>{};
     if (sellerIds.isNotEmpty) {
       try {
-        final tiers = await supabase
-            .rpc('seller_tiers', params: {'seller_ids': sellerIds});
+        final tiers = await supabase.rpc(
+          'seller_tiers',
+          params: {'seller_ids': sellerIds},
+        );
         for (final t in (tiers as List)) {
           tierBySeller['${(t as Map)['user_id']}'] = '${t['tier']}';
         }
@@ -346,7 +370,8 @@ class _DashboardPageState extends State<DashboardPage> {
           ? (row['price'] as num).toDouble()
           : (double.tryParse('${row['price']}') ?? 0);
       final img = (row['image_url'] as String?)?.trim() ?? '';
-      final imgs = (row['image_urls'] as List?)
+      final imgs =
+          (row['image_urls'] as List?)
               ?.map((e) => '$e')
               .where((e) => e.trim().isNotEmpty)
               .toList() ??
@@ -370,7 +395,7 @@ class _DashboardPageState extends State<DashboardPage> {
         sellerId: sellerId,
         createdAt: '${row['created_at'] ?? ''}',
         status: (row['status'] as String?) ?? 'active',
-        sellerTier: tierBySeller[sellerId] ?? 'Free',
+        sellerTier: tierBySeller[sellerId] ?? 'None',
       );
     }).toList();
   }
@@ -389,7 +414,7 @@ class _DashboardPageState extends State<DashboardPage> {
   // ── Plan selection dialog ─────────────────────────────────────────────────
 
   void _showPlanDialog() {
-    String selectedPlan = 'free';
+    String selectedPlan = SubscriptionService.plans.first.id;
 
     final List<AppPlan> plans = SubscriptionService.plans;
 
@@ -398,32 +423,35 @@ class _DashboardPageState extends State<DashboardPage> {
     Map<String, PlanPricing> pricing = const {};
     bool pricingRequested = false;
 
+    // 2999 -> "₱2,999", 559.2 -> "₱559.20".
     String peso(double value) {
       final text = value == value.roundToDouble()
           ? value.toInt().toString()
           : value.toStringAsFixed(2);
-      return '₱$text';
+      final parts = text.split('.');
+      final whole = parts[0].replaceAllMapped(
+        RegExp(r'\B(?=(\d{3})+$)'),
+        (_) => ',',
+      );
+      return parts.length > 1 ? '₱$whole.${parts[1]}' : '₱$whole';
     }
+
+    // Each plan's own billing period: Essential is weekly, Elite yearly.
+    String per(AppPlan plan) => switch (plan.billingCycle) {
+      'weekly' => '/ wk',
+      'yearly' => '/ yr',
+      _ => '/ mo',
+    };
 
     showDialog(
       context: context,
       barrierDismissible: false, // must tap X or Continue to dismiss
       builder: (ctx) {
-        // Paid plans use the pay-first flow on the full plans page: pay via
-        // GCash, attach the receipt, and only then is the request submitted.
-        // Free just closes the popup — it needs no approval.
         void submit() {
-          final plan = SubscriptionService.planById(selectedPlan);
           Navigator.pop(ctx);
-          if (plan.isFree) {
-            showTopMessage(context, "You're on the Free plan.",
-                isError: false);
-            return;
-          }
           Navigator.push(
             context,
-            MaterialPageRoute(
-                builder: (_) => const PremiumSubscriptionPage()),
+            MaterialPageRoute(builder: (_) => const PremiumSubscriptionPage()),
           );
         }
 
@@ -510,8 +538,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       final discounted = planPricing?.discounted ?? false;
                       final pct = planPricing?.discountPercent ?? 0;
                       return GestureDetector(
-                        onTap: () =>
-                            setDialog(() => selectedPlan = plan.id),
+                        onTap: () => setDialog(() => selectedPlan = plan.id),
                         child: Container(
                           margin: const EdgeInsets.only(bottom: 10),
                           padding: const EdgeInsets.symmetric(
@@ -536,8 +563,8 @@ class _DashboardPageState extends State<DashboardPage> {
                                 plan.id == 'free'
                                     ? Icons.person_outline
                                     : plan.id == 'premium'
-                                        ? Icons.star_outline
-                                        : Icons.workspace_premium,
+                                    ? Icons.star_outline
+                                    : Icons.workspace_premium,
                                 color: const Color(0xFF6DBF99),
                                 size: 20,
                               ),
@@ -564,10 +591,10 @@ class _DashboardPageState extends State<DashboardPage> {
                                         if (discounted) ...[
                                           const SizedBox(width: 6),
                                           Container(
-                                            padding:
-                                                const EdgeInsets.symmetric(
-                                                    horizontal: 6,
-                                                    vertical: 2),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 2,
+                                            ),
                                             decoration: BoxDecoration(
                                               color: const Color(0xFFF43F5E),
                                               borderRadius:
@@ -600,8 +627,7 @@ class _DashboardPageState extends State<DashboardPage> {
                               if (discounted)
                                 Column(
                                   mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.end,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     // Pre-discount price, struck through.
                                     Text(
@@ -609,12 +635,11 @@ class _DashboardPageState extends State<DashboardPage> {
                                       style: const TextStyle(
                                         fontSize: 11,
                                         color: Colors.black38,
-                                        decoration:
-                                            TextDecoration.lineThrough,
+                                        decoration: TextDecoration.lineThrough,
                                       ),
                                     ),
                                     Text(
-                                      '${peso(planPricing.effectivePrice)} / mo',
+                                      '${peso(planPricing.effectivePrice)} ${per(plan)}',
                                       style: const TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w600,
@@ -626,7 +651,7 @@ class _DashboardPageState extends State<DashboardPage> {
                               else
                                 Text(
                                   planPricing != null
-                                      ? '${peso(planPricing.price)} / mo'
+                                      ? '${peso(planPricing.price)} ${per(plan)}'
                                       : plan.priceLabel,
                                   style: const TextStyle(
                                     fontSize: 13,
@@ -693,9 +718,17 @@ class _DashboardPageState extends State<DashboardPage> {
         ? _allItems
         : [
             ..._searchResults,
-            ..._allItems.where(_isMine).where((i) =>
-                i.label.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-                i.category.toLowerCase().contains(_searchQuery.toLowerCase())),
+            ..._allItems
+                .where(_isMine)
+                .where(
+                  (i) =>
+                      i.label.toLowerCase().contains(
+                        _searchQuery.toLowerCase(),
+                      ) ||
+                      i.category.toLowerCase().contains(
+                        _searchQuery.toLowerCase(),
+                      ),
+                ),
           ];
 
     // Hide listings from sellers the user has blocked (same as Explore).
@@ -718,9 +751,30 @@ class _DashboardPageState extends State<DashboardPage> {
       }
     }
 
-    // Super Premium sellers get priority placement — their listings always
-    // surface above Premium / Free sellers; ties fall back to the chosen sort.
-    int rank(LivestockItem i) => i.sellerTier == 'Super Premium' ? 1 : 0;
+    // Placement order:
+    // Elite (top) > Essential/Pro (priority) > Basic > no active plan.
+    int rank(LivestockItem i) {
+      switch (i.sellerTier.trim()) {
+        case 'Animart Elite':
+        case 'Elite':
+        case 'Super Premium':
+        case 'VIP': // VIP role: Elite perks
+          return 4;
+        case 'Animart Pro':
+        case 'Pro':
+        case 'Premium':
+        case 'Animart Essential':
+        case 'Essential':
+          return 3;
+        case 'Animart Basic':
+        case 'Basic':
+        case 'Free':
+          return 2;
+        default:
+          return 1;
+      }
+    }
+
     items = [...items]
       ..sort((a, b) {
         final r = rank(b) - rank(a);
@@ -728,6 +782,21 @@ class _DashboardPageState extends State<DashboardPage> {
       });
 
     return items;
+  }
+
+  // ── Chats ─────────────────────────────────────────────────────────────────
+
+  Future<void> _loadUnreadChats() async {
+    final n = await ChatService.unreadCount();
+    if (mounted && n != _unreadChats) setState(() => _unreadChats = n);
+  }
+
+  /// Opens the Chats inbox, then refreshes the badge on the way back.
+  void _openChats() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ChatsPage()),
+    ).then((_) => _loadUnreadChats());
   }
 
   // ── Navigation ────────────────────────────────────────────────────────────
@@ -738,16 +807,13 @@ class _DashboardPageState extends State<DashboardPage> {
       case 0:
         break;
       case 1:
-        Navigator.push(context,
-            MaterialPageRoute(builder: (_) => const BuyerPage()));
+        Navigator.push(context, instantRoute(const BuyerPage()));
         break;
       case 2:
-        Navigator.push(context,
-            MaterialPageRoute(builder: (_) => const AnnouncementPage()));
+        Navigator.push(context, instantRoute(const AnnouncementPage()));
         break;
       case 3:
-        Navigator.push(context,
-            MaterialPageRoute(builder: (_) => const ProfilePage()));
+        Navigator.push(context, instantRoute(const ProfilePage()));
         break;
     }
   }
@@ -783,11 +849,13 @@ class _DashboardPageState extends State<DashboardPage> {
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (ctx) => StatefulBuilder(builder: (ctx, setSheet) {
-        return SizedBox(
-          height: MediaQuery.of(ctx).size.height * 0.72,
-          child: FutureBuilder<List<LivestockItem>>(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          return SizedBox(
+            height: MediaQuery.of(ctx).size.height * 0.72,
+            child: FutureBuilder<List<LivestockItem>>(
               future: future,
               builder: (ctx, snap) {
                 final loadingFavs =
@@ -796,225 +864,272 @@ class _DashboardPageState extends State<DashboardPage> {
                     .where((i) => _favourites.contains(i.id))
                     .toList();
                 return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  margin: const EdgeInsets.only(top: 12, bottom: 16),
-                  decoration: BoxDecoration(
-                      color: Colors.black12,
-                      borderRadius: BorderRadius.circular(2)),
-                ),
-              ),
-              // Header
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: const BoxDecoration(
-                          color: Color(0xFFE8F7F1), shape: BoxShape.circle),
-                      child: const Icon(Icons.favorite,
-                          color: Color(0xFF6DBF99), size: 20),
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        margin: const EdgeInsets.only(top: 12, bottom: 16),
+                        decoration: BoxDecoration(
+                          color: Colors.black12,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    // Header
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Row(
                         children: [
-                          const Text('My Favourites',
-                              style: TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.black87)),
-                          Text(
-                            loadingFavs
-                                ? 'Loading…'
-                                : favs.isEmpty
-                                    ? 'Nothing saved yet'
-                                    : '${favs.length} saved ${favs.length == 1 ? 'listing' : 'listings'}',
-                            style: const TextStyle(
-                                fontSize: 12, color: Colors.black45),
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFE8F7F1),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.favorite,
+                              color: Color(0xFF6DBF99),
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'My Favourites',
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                                Text(
+                                  loadingFavs
+                                      ? 'Loading…'
+                                      : favs.isEmpty
+                                      ? 'Nothing saved yet'
+                                      : '${favs.length} saved ${favs.length == 1 ? 'listing' : 'listings'}',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.black45,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () => Navigator.pop(ctx),
+                            icon: const Icon(
+                              Icons.close,
+                              color: Colors.black38,
+                              size: 22,
+                            ),
                           ),
                         ],
                       ),
                     ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(ctx),
-                      icon: const Icon(Icons.close,
-                          color: Colors.black38, size: 22),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Divider(height: 1, color: Color(0xFFF0F0F0)),
-              // Body
-              Expanded(
-                child: loadingFavs
-                    ? const Center(
-                        child: CircularProgressIndicator(
-                            color: Color(0xFF6DBF99)))
-                    : favs.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 88,
-                              height: 88,
-                              decoration: const BoxDecoration(
-                                  color: Color(0xFFF4FAF7),
-                                  shape: BoxShape.circle),
-                              child: const Icon(Icons.favorite_border,
-                                  color: Color(0xFF6DBF99), size: 40),
-                            ),
-                            const SizedBox(height: 16),
-                            const Text('No favourites yet',
-                                style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.black87)),
-                            const SizedBox(height: 6),
-                            const Text(
-                              'Tap the ♡ on any listing and it will\nshow up here for quick access.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: Colors.black45,
-                                  height: 1.5),
-                            ),
-                          ],
-                        ),
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                        itemCount: favs.length,
-                        separatorBuilder: (_, __) =>
-                            const SizedBox(height: 10),
-                        itemBuilder: (_, i) {
-                          final item = favs[i];
-                          return GestureDetector(
-                            onTap: () {
-                              Navigator.pop(ctx);
-                              // Sold/reserved listings can't be opened by
-                              // non-owners — unless reserved for this user.
-                              if ((item.status == 'sold' ||
-                                      item.status == 'reserved') &&
-                                  !_isMine(item) &&
-                                  !_reservedForMe.contains(item.id)) {
-                                showTopMessage(
-                                    context,
-                                    item.status == 'reserved'
-                                        ? 'This listing is reserved for another buyer.'
-                                        : 'This listing has been sold.');
-                                return;
-                              }
-                              _openListing(item);
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                border:
-                                    Border.all(color: const Color(0xFFEDEDED)),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.04),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 3),
+                    const SizedBox(height: 8),
+                    const Divider(height: 1, color: Color(0xFFF0F0F0)),
+                    // Body
+                    Expanded(
+                      child: loadingFavs
+                          ? const Center(
+                              child: CircularProgressIndicator(
+                                color: Color(0xFF6DBF99),
+                              ),
+                            )
+                          : favs.isEmpty
+                          ? Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 88,
+                                    height: 88,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFFF4FAF7),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.favorite_border,
+                                      color: Color(0xFF6DBF99),
+                                      size: 40,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  const Text(
+                                    'No favourites yet',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.black87,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  const Text(
+                                    'Tap the ♡ on any listing and it will\nshow up here for quick access.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: Colors.black45,
+                                      height: 1.5,
+                                    ),
                                   ),
                                 ],
                               ),
-                              child: Row(
-                                children: [
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: SizedBox(
-                                      width: 68,
-                                      height: 68,
-                                      child: _cardImage(item.imagePath),
+                            )
+                          : ListView.separated(
+                              padding: const EdgeInsets.fromLTRB(
+                                20,
+                                16,
+                                20,
+                                24,
+                              ),
+                              itemCount: favs.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 10),
+                              itemBuilder: (_, i) {
+                                final item = favs[i];
+                                return GestureDetector(
+                                  onTap: () {
+                                    Navigator.pop(ctx);
+                                    // Sold/reserved listings can't be opened by
+                                    // non-owners — unless reserved for this user.
+                                    if ((item.status == 'sold' ||
+                                            item.status == 'reserved') &&
+                                        !_isMine(item) &&
+                                        !_reservedForMe.contains(item.id)) {
+                                      showTopMessage(
+                                        context,
+                                        item.status == 'reserved'
+                                            ? 'This listing is reserved for another buyer.'
+                                            : 'This listing has been sold.',
+                                      );
+                                      return;
+                                    }
+                                    _openListing(item);
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(
+                                        color: const Color(0xFFEDEDED),
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withOpacity(0.04),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 3),
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                                    child: Row(
                                       children: [
-                                        Text(item.label,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                                fontWeight: FontWeight.w600,
-                                                fontSize: 14,
-                                                color: Colors.black87)),
-                                        const SizedBox(height: 3),
-                                        Text(item.priceText,
-                                            style: const TextStyle(
-                                                color: Color(0xFF6DBF99),
-                                                fontWeight: FontWeight.bold,
-                                                fontSize: 14)),
-                                        const SizedBox(height: 3),
-                                        Row(
-                                          children: [
-                                            const Icon(
-                                                Icons.location_on_outlined,
-                                                size: 12,
-                                                color: Colors.black38),
-                                            const SizedBox(width: 2),
-                                            Expanded(
-                                              child: Text(
-                                                item.location.isNotEmpty
-                                                    ? item.location
-                                                    : item.category,
+                                        ClipRRect(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                          child: SizedBox(
+                                            width: 68,
+                                            height: 68,
+                                            child: _cardImage(item.imagePath),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                item.label,
                                                 maxLines: 1,
-                                                overflow:
-                                                    TextOverflow.ellipsis,
+                                                overflow: TextOverflow.ellipsis,
                                                 style: const TextStyle(
-                                                    fontSize: 11,
-                                                    color: Colors.black38),
+                                                  fontWeight: FontWeight.w600,
+                                                  fontSize: 14,
+                                                  color: Colors.black87,
+                                                ),
                                               ),
+                                              const SizedBox(height: 3),
+                                              Text(
+                                                item.priceText,
+                                                style: const TextStyle(
+                                                  color: Color(0xFF6DBF99),
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 14,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 3),
+                                              Row(
+                                                children: [
+                                                  const Icon(
+                                                    Icons.location_on_outlined,
+                                                    size: 12,
+                                                    color: Colors.black38,
+                                                  ),
+                                                  const SizedBox(width: 2),
+                                                  Expanded(
+                                                    child: Text(
+                                                      item.location.isNotEmpty
+                                                          ? item.location
+                                                          : item.category,
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: const TextStyle(
+                                                        fontSize: 11,
+                                                        color: Colors.black38,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        // Remove from favourites
+                                        GestureDetector(
+                                          onTap: () async {
+                                            await _toggleFavorite(item.id);
+                                            if (ctx.mounted) setSheet(() {});
+                                          },
+                                          child: Container(
+                                            width: 36,
+                                            height: 36,
+                                            decoration: const BoxDecoration(
+                                              color: Color(0xFFE8F7F1),
+                                              shape: BoxShape.circle,
                                             ),
-                                          ],
+                                            child: const Icon(
+                                              Icons.favorite,
+                                              color: Color(0xFF6DBF99),
+                                              size: 18,
+                                            ),
+                                          ),
                                         ),
                                       ],
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
-                                  // Remove from favourites
-                                  GestureDetector(
-                                    onTap: () async {
-                                      await _toggleFavorite(item.id);
-                                      if (ctx.mounted) setSheet(() {});
-                                    },
-                                    child: Container(
-                                      width: 36,
-                                      height: 36,
-                                      decoration: const BoxDecoration(
-                                          color: Color(0xFFE8F7F1),
-                                          shape: BoxShape.circle),
-                                      child: const Icon(Icons.favorite,
-                                          color: Color(0xFF6DBF99), size: 18),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                );
+                              },
                             ),
-                          );
-                        },
-                      ),
-              ),
-            ],
+                    ),
+                  ],
                 );
-              }),
-        );
-      }),
+              },
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -1030,162 +1145,192 @@ class _DashboardPageState extends State<DashboardPage> {
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       builder: (ctx) {
-        return StatefulBuilder(builder: (ctx, setSheet) {
-          return Padding(
-            padding: EdgeInsets.only(
-              left: 20,
-              right: 20,
-              top: 20,
-              bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    margin: const EdgeInsets.only(bottom: 20),
+        return StatefulBuilder(
+          builder: (ctx, setSheet) {
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                top: 20,
+                bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: 20),
+                      decoration: BoxDecoration(
+                        color: Colors.black12,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const Text(
+                    'Search',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black54,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    height: 44,
                     decoration: BoxDecoration(
-                      color: Colors.black12,
-                      borderRadius: BorderRadius.circular(2),
+                      color: const Color(0xFFF2F2F2),
+                      borderRadius: BorderRadius.circular(22),
                     ),
-                  ),
-                ),
-                const Text('Search',
-                    style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.black54)),
-                const SizedBox(height: 8),
-                Container(
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF2F2F2),
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                  child: TextField(
-                    controller: tempController,
-                    autofocus: true,
-                    decoration: const InputDecoration(
-                      hintText: 'Search animals…',
-                      hintStyle:
-                          TextStyle(color: Colors.black38, fontSize: 14),
-                      prefixIcon:
-                          Icon(Icons.search, color: Colors.black38, size: 20),
-                      border: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(vertical: 12),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                const Text('Category',
-                    style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.black54)),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: ['All', ..._categories].map((cat) {
-                    final sel = tempCategory == cat;
-                    return GestureDetector(
-                      onTap: () => setSheet(() => tempCategory = cat),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 7),
-                        decoration: BoxDecoration(
-                          color: sel
-                              ? const Color(0xFF6DBF99)
-                              : const Color(0xFFF2F2F2),
-                          borderRadius: BorderRadius.circular(20),
+                    child: TextField(
+                      controller: tempController,
+                      autofocus: true,
+                      decoration: const InputDecoration(
+                        hintText: 'Search animals…',
+                        hintStyle: TextStyle(
+                          color: Colors.black38,
+                          fontSize: 14,
                         ),
-                        child: Text(cat,
-                            style: TextStyle(
-                                fontSize: 12,
-                                color:
-                                    sel ? Colors.white : Colors.black54,
-                                fontWeight: sel
-                                    ? FontWeight.w600
-                                    : FontWeight.normal)),
-                      ),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 20),
-                const Text('Sort by',
-                    style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.black54)),
-                const SizedBox(height: 10),
-                Row(
-                  children: ['Default', 'A–Z', 'Z–A'].map((sort) {
-                    final sel = tempSort == sort;
-                    return GestureDetector(
-                      onTap: () => setSheet(() => tempSort = sort),
-                      child: Container(
-                        margin: const EdgeInsets.only(right: 8),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 7),
-                        decoration: BoxDecoration(
-                          color: sel
-                              ? const Color(0xFF6DBF99)
-                              : const Color(0xFFF2F2F2),
-                          borderRadius: BorderRadius.circular(20),
+                        prefixIcon: Icon(
+                          Icons.search,
+                          color: Colors.black38,
+                          size: 20,
                         ),
-                        child: Text(sort,
-                            style: TextStyle(
-                                fontSize: 12,
-                                color:
-                                    sel ? Colors.white : Colors.black54,
-                                fontWeight: sel
-                                    ? FontWeight.w600
-                                    : FontWeight.normal)),
+                        border: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(vertical: 12),
                       ),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      _runServerSearch(tempController.text.trim());
-                      setState(() {
-                        _searchQuery = tempController.text.trim();
-                        _searchResults = [];
-                        _filterSortBy = tempSort;
-                        if (tempCategory == 'All') {
-                          _showAllCategories = true;
-                        } else {
-                          _showAllCategories = false;
-                          _selectedCategory = tempCategory;
-                        }
-                      });
-                      Navigator.pop(ctx);
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF6DBF99),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(30)),
                     ),
-                    child: const Text('Apply',
+                  ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'Category',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black54,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: ['All', ..._categories].map((cat) {
+                      final sel = tempCategory == cat;
+                      return GestureDetector(
+                        onTap: () => setSheet(() => tempCategory = cat),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: sel
+                                ? const Color(0xFF6DBF99)
+                                : const Color(0xFFF2F2F2),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            cat,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: sel ? Colors.white : Colors.black54,
+                              fontWeight: sel
+                                  ? FontWeight.w600
+                                  : FontWeight.normal,
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'Sort by',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black54,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: ['Default', 'A–Z', 'Z–A'].map((sort) {
+                      final sel = tempSort == sort;
+                      return GestureDetector(
+                        onTap: () => setSheet(() => tempSort = sort),
+                        child: Container(
+                          margin: const EdgeInsets.only(right: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: sel
+                                ? const Color(0xFF6DBF99)
+                                : const Color(0xFFF2F2F2),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            sort,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: sel ? Colors.white : Colors.black54,
+                              fontWeight: sel
+                                  ? FontWeight.w600
+                                  : FontWeight.normal,
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        _runServerSearch(tempController.text.trim());
+                        setState(() {
+                          _searchQuery = tempController.text.trim();
+                          _searchResults = [];
+                          _filterSortBy = tempSort;
+                          if (tempCategory == 'All') {
+                            _showAllCategories = true;
+                          } else {
+                            _showAllCategories = false;
+                            _selectedCategory = tempCategory;
+                          }
+                        });
+                        Navigator.pop(ctx);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF6DBF99),
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                      ),
+                      child: const Text(
+                        'Apply',
                         style: TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.w600)),
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ),
-          );
-        });
+                ],
+              ),
+            );
+          },
+        );
       },
     );
   }
@@ -1196,98 +1341,118 @@ class _DashboardPageState extends State<DashboardPage> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20)),
-        title: const Text('All Categories',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'All Categories',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
         content: SizedBox(
           width: double.maxFinite,
           child: ListView(
             shrinkWrap: true,
-            children: _categories.map((cat) {
-              final isSelected =
-                  !_showAllCategories && _selectedCategory == cat;
-              return ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? const Color(0xFF6DBF99)
-                        : const Color(0xFFD6F0E4),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(Icons.pets,
-                      color: isSelected
-                          ? Colors.white
-                          : const Color(0xFF6DBF99),
-                      size: 18),
-                ),
-                title: Text(cat,
-                    style: TextStyle(
+            children:
+                _categories.map((cat) {
+                  final isSelected =
+                      !_showAllCategories && _selectedCategory == cat;
+                  return ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? const Color(0xFF6DBF99)
+                            : const Color(0xFFD6F0E4),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: livestockCategoryIcon(
+                        cat,
+                        color: isSelected
+                            ? Colors.white
+                            : const Color(0xFF6DBF99),
+                        size: 18,
+                      ),
+                    ),
+                    title: Text(
+                      cat,
+                      style: TextStyle(
                         fontWeight: isSelected
                             ? FontWeight.bold
                             : FontWeight.normal,
                         color: isSelected
                             ? const Color(0xFF6DBF99)
-                            : Colors.black87)),
-                subtitle: Text(
-                    '${_allItems.where((i) => i.category == cat).length} animals',
-                    style: const TextStyle(
-                        fontSize: 12, color: Colors.black45)),
-                onTap: () {
-                  setState(() {
-                    _showAllCategories = false;
-                    _selectedCategory = cat;
-                  });
-                  Navigator.pop(ctx);
-                },
-              );
-            }).toList()
-              ..insert(
-                0,
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: _showAllCategories
-                          ? const Color(0xFF6DBF99)
-                          : const Color(0xFFD6F0E4),
-                      borderRadius: BorderRadius.circular(8),
+                            : Colors.black87,
+                      ),
                     ),
-                    child: Icon(Icons.grid_view,
+                    subtitle: Text(
+                      '${_allItems.where((i) => i.category == cat).length} animals',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Colors.black45,
+                      ),
+                    ),
+                    onTap: () {
+                      setState(() {
+                        _showAllCategories = false;
+                        _selectedCategory = cat;
+                      });
+                      Navigator.pop(ctx);
+                    },
+                  );
+                }).toList()..insert(
+                  0,
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: _showAllCategories
+                            ? const Color(0xFF6DBF99)
+                            : const Color(0xFFD6F0E4),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        Icons.grid_view,
                         color: _showAllCategories
                             ? Colors.white
                             : const Color(0xFF6DBF99),
-                        size: 18),
-                  ),
-                  title: Text('All',
+                        size: 18,
+                      ),
+                    ),
+                    title: Text(
+                      'All',
                       style: TextStyle(
-                          fontWeight: _showAllCategories
-                              ? FontWeight.bold
-                              : FontWeight.normal,
-                          color: _showAllCategories
-                              ? const Color(0xFF6DBF99)
-                              : Colors.black87)),
-                  subtitle: Text('${_allItems.length} animals',
+                        fontWeight: _showAllCategories
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                        color: _showAllCategories
+                            ? const Color(0xFF6DBF99)
+                            : Colors.black87,
+                      ),
+                    ),
+                    subtitle: Text(
+                      '${_allItems.length} animals',
                       style: const TextStyle(
-                          fontSize: 12, color: Colors.black45)),
-                  onTap: () {
-                    setState(() => _showAllCategories = true);
-                    Navigator.pop(ctx);
-                  },
+                        fontSize: 12,
+                        color: Colors.black45,
+                      ),
+                    ),
+                    onTap: () {
+                      setState(() => _showAllCategories = true);
+                      Navigator.pop(ctx);
+                    },
+                  ),
                 ),
-              ),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close',
-                style: TextStyle(color: Color(0xFF6DBF99))),
+            child: const Text(
+              'Close',
+              style: TextStyle(color: Color(0xFF6DBF99)),
+            ),
           ),
         ],
       ),
@@ -1298,6 +1463,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   @override
   void dispose() {
+    _chatSub?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -1320,417 +1486,537 @@ class _DashboardPageState extends State<DashboardPage> {
                 color: const Color(0xFF6DBF99),
                 onRefresh: _refreshAll,
                 child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 16),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 16),
 
-                    // ── Top Bar ────────────────────────────────────────
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _getFormattedDate(),
-                              style: const TextStyle(
-                                  fontSize: 12, color: Colors.black45),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              _firstName.isEmpty
-                                  ? 'Good Morning !'
-                                  : 'Good Morning, $_firstName !',
-                              style: const TextStyle(
+                      // ── Top Bar ────────────────────────────────────────
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _getFormattedDate(),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.black45,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                _firstName.isEmpty
+                                    ? 'Good Morning !'
+                                    : 'Good Morning, $_firstName !',
+                                style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.black87),
-                            ),
-                          ],
-                        ),
-                        GestureDetector(
-                          onTap: _showFavourites,
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Icon(
-                                _favourites.isEmpty
-                                    ? Icons.favorite_border
-                                    : Icons.favorite,
-                                color: _favourites.isEmpty
-                                    ? Colors.black54
-                                    : const Color(0xFF6DBF99),
+                                  color: Colors.black87,
+                                ),
                               ),
-                              if (_favourites.isNotEmpty)
-                                Positioned(
-                                  top: -4,
-                                  right: -4,
-                                  child: Container(
-                                    width: 14,
-                                    height: 14,
-                                    decoration: const BoxDecoration(
-                                      color: Color(0xFF6DBF99),
-                                      shape: BoxShape.circle,
+                            ],
+                          ),
+                          // ── Chats + Favourites ──────────────────────
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              GestureDetector(
+                                onTap: _openChats,
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    Icon(
+                                      _unreadChats == 0
+                                          ? Icons.chat_bubble_outline
+                                          : Icons.chat_bubble,
+                                      color: _unreadChats == 0
+                                          ? Colors.black54
+                                          : const Color(0xFF6DBF99),
                                     ),
-                                    child: Center(
+                                    if (_unreadChats > 0)
+                                      Positioned(
+                                        top: -4,
+                                        right: -4,
+                                        child: Container(
+                                          constraints: const BoxConstraints(
+                                            minWidth: 14,
+                                            minHeight: 14,
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF6DBF99),
+                                            borderRadius: BorderRadius.circular(
+                                              7,
+                                            ),
+                                          ),
+                                          child: Center(
+                                            child: Text(
+                                              _unreadChats > 9
+                                                  ? '9+'
+                                                  : '$_unreadChats',
+                                              style: const TextStyle(
+                                                fontSize: 8,
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 18),
+                              GestureDetector(
+                                onTap: _showFavourites,
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    Icon(
+                                      _favourites.isEmpty
+                                          ? Icons.favorite_border
+                                          : Icons.favorite,
+                                      color: _favourites.isEmpty
+                                          ? Colors.black54
+                                          : const Color(0xFF6DBF99),
+                                    ),
+                                    if (_favourites.isNotEmpty)
+                                      Positioned(
+                                        top: -4,
+                                        right: -4,
+                                        child: Container(
+                                          width: 14,
+                                          height: 14,
+                                          decoration: const BoxDecoration(
+                                            color: Color(0xFF6DBF99),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Center(
+                                            child: Text(
+                                              '${_favourites.length}',
+                                              style: const TextStyle(
+                                                fontSize: 8,
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      // ── Search Bar ─────────────────────────────────────
+                      Row(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: _showSearchFilter,
+                              child: Container(
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFF2F2F2),
+                                  borderRadius: BorderRadius.circular(22),
+                                ),
+                                child: Row(
+                                  children: [
+                                    const SizedBox(width: 12),
+                                    const Icon(
+                                      Icons.search,
+                                      color: Colors.black38,
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
                                       child: Text(
-                                        '${_favourites.length}',
-                                        style: const TextStyle(
-                                            fontSize: 8,
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.bold),
+                                        _searchQuery.isEmpty
+                                            ? 'Search'
+                                            : _searchQuery,
+                                        style: TextStyle(
+                                          color: _searchQuery.isEmpty
+                                              ? Colors.black38
+                                              : Colors.black87,
+                                          fontSize: 14,
+                                        ),
                                       ),
                                     ),
-                                  ),
+                                    if (_searchQuery.isNotEmpty)
+                                      GestureDetector(
+                                        onTap: () =>
+                                            setState(() => _searchQuery = ''),
+                                        child: const Padding(
+                                          padding: EdgeInsets.only(right: 12),
+                                          child: Icon(
+                                            Icons.close,
+                                            color: Colors.black38,
+                                            size: 18,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          GestureDetector(
+                            onTap: _showSearchFilter,
+                            child: Container(
+                              height: 44,
+                              width: 44,
+                              decoration: BoxDecoration(
+                                color: _filterSortBy != 'Default'
+                                    ? const Color(0xFF6DBF99)
+                                    : const Color(0xFFF2F2F2),
+                                borderRadius: BorderRadius.circular(22),
+                              ),
+                              child: Icon(
+                                Icons.tune,
+                                color: _filterSortBy != 'Default'
+                                    ? Colors.white
+                                    : Colors.black54,
+                                size: 20,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      // Active filter chips
+                      if (_searchQuery.isNotEmpty ||
+                          _filterSortBy != 'Default' ||
+                          !_showAllCategories)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Wrap(
+                            spacing: 6,
+                            children: [
+                              if (!_showAllCategories)
+                                _filterChip(
+                                  _selectedCategory,
+                                  () => setState(() {
+                                    _showAllCategories = true;
+                                  }),
+                                ),
+                              if (_filterSortBy != 'Default')
+                                _filterChip(
+                                  'Sort: $_filterSortBy',
+                                  () =>
+                                      setState(() => _filterSortBy = 'Default'),
+                                ),
+                              if (_searchQuery.isNotEmpty)
+                                _filterChip(
+                                  '"$_searchQuery"',
+                                  () => setState(() => _searchQuery = ''),
                                 ),
                             ],
                           ),
                         ),
-                      ],
-                    ),
 
-                    const SizedBox(height: 16),
+                      const SizedBox(height: 20),
 
-                    // ── Search Bar ─────────────────────────────────────
-                    Row(
-                      children: [
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: _showSearchFilter,
-                            child: Container(
-                              height: 44,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF2F2F2),
-                                borderRadius: BorderRadius.circular(22),
-                              ),
-                              child: Row(
-                                children: [
-                                  const SizedBox(width: 12),
-                                  const Icon(Icons.search,
-                                      color: Colors.black38, size: 20),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      _searchQuery.isEmpty
-                                          ? 'Search'
-                                          : _searchQuery,
-                                      style: TextStyle(
-                                        color: _searchQuery.isEmpty
-                                            ? Colors.black38
-                                            : Colors.black87,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                  ),
-                                  if (_searchQuery.isNotEmpty)
-                                    GestureDetector(
-                                      onTap: () =>
-                                          setState(() => _searchQuery = ''),
-                                      child: const Padding(
-                                        padding: EdgeInsets.only(right: 12),
-                                        child: Icon(Icons.close,
-                                            color: Colors.black38, size: 18),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
+                      // ── Quick Actions Card ─────────────────────────────
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 20,
                         ),
-                        const SizedBox(width: 10),
-                        GestureDetector(
-                          onTap: _showSearchFilter,
-                          child: Container(
-                            height: 44,
-                            width: 44,
-                            decoration: BoxDecoration(
-                              color: _filterSortBy != 'Default'
-                                  ? const Color(0xFF6DBF99)
-                                  : const Color(0xFFF2F2F2),
-                              borderRadius: BorderRadius.circular(22),
-                            ),
-                            child: Icon(
-                              Icons.tune,
-                              color: _filterSortBy != 'Default'
-                                  ? Colors.white
-                                  : Colors.black54,
-                              size: 20,
-                            ),
-                          ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF6DBF99),
+                          borderRadius: BorderRadius.circular(20),
                         ),
-                      ],
-                    ),
-
-                    // Active filter chips
-                    if (_searchQuery.isNotEmpty ||
-                        _filterSortBy != 'Default' ||
-                        !_showAllCategories)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 10),
-                        child: Wrap(
-                          spacing: 6,
+                        child: Column(
                           children: [
-                            if (!_showAllCategories)
-                              _filterChip(_selectedCategory,
-                                  () => setState(() {
-                                        _showAllCategories = true;
-                                      })),
-                            if (_filterSortBy != 'Default')
-                              _filterChip(
-                                  'Sort: $_filterSortBy',
-                                  () => setState(
-                                      () => _filterSortBy = 'Default')),
-                            if (_searchQuery.isNotEmpty)
-                              _filterChip('"$_searchQuery"',
-                                  () => setState(() => _searchQuery = '')),
+                            const Text(
+                              'Quick Actions',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            _quickActionButton('Seller', () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const SellerPage(),
+                                ),
+                              );
+                            }),
+                            const SizedBox(height: 12),
+                            _quickActionButton('Buyer', () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const BuyerPage(),
+                                ),
+                              );
+                            }),
                           ],
                         ),
                       ),
 
-                    const SizedBox(height: 20),
+                      const SizedBox(height: 24),
 
-                    // ── Quick Actions Card ─────────────────────────────
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 20),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF6DBF99),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Column(
+                      // ── Livestock Category Header ───────────────────────
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Quick Actions',
-                              style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white)),
-                          const SizedBox(height: 16),
-                          _quickActionButton('Seller', () {
-                            Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                    builder: (_) => const SellerPage()));
-                          }),
-                          const SizedBox(height: 12),
-                          _quickActionButton('Buyer', () {
-                            Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                    builder: (_) => const BuyerPage()));
-                          }),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 24),
-
-                    // ── Livestock Category Header ───────────────────────
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text('Livestock Category',
+                          const Text(
+                            'Livestock Category',
                             style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.black87)),
-                        GestureDetector(
-                          onTap: _showSeeAll,
-                          child: const Text('See All',
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF6DBF99),
-                                  fontWeight: FontWeight.w500)),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    // ── Category Chips ─────────────────────────────────
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          GestureDetector(
-                            onTap: () =>
-                                setState(() => _showAllCategories = true),
-                            child: Container(
-                              margin: const EdgeInsets.only(right: 8),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: _showAllCategories
-                                    ? const Color(0xFF6DBF99)
-                                    : const Color(0xFFF2F2F2),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text('All',
-                                  style: TextStyle(
-                                      fontSize: 12,
-                                      color: _showAllCategories
-                                          ? Colors.white
-                                          : Colors.black54,
-                                      fontWeight: _showAllCategories
-                                          ? FontWeight.w600
-                                          : FontWeight.normal)),
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black87,
                             ),
                           ),
-                          ..._categories.map((category) {
-                            final isSelected = !_showAllCategories &&
-                                _selectedCategory == category;
-                            return GestureDetector(
-                              onTap: () => setState(() {
-                                _showAllCategories = false;
-                                _selectedCategory = category;
-                              }),
+                          GestureDetector(
+                            onTap: _showSeeAll,
+                            child: const Text(
+                              'See All',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF6DBF99),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      // ── Category Chips ─────────────────────────────────
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            GestureDetector(
+                              onTap: () =>
+                                  setState(() => _showAllCategories = true),
                               child: Container(
                                 margin: const EdgeInsets.only(right: 8),
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 14, vertical: 6),
+                                  horizontal: 14,
+                                  vertical: 6,
+                                ),
                                 decoration: BoxDecoration(
-                                  color: isSelected
+                                  color: _showAllCategories
                                       ? const Color(0xFF6DBF99)
                                       : const Color(0xFFF2F2F2),
                                   borderRadius: BorderRadius.circular(20),
                                 ),
-                                child: Text(category,
+                                child: Text(
+                                  'All',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: _showAllCategories
+                                        ? Colors.white
+                                        : Colors.black54,
+                                    fontWeight: _showAllCategories
+                                        ? FontWeight.w600
+                                        : FontWeight.normal,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            ..._categories.map((category) {
+                              final isSelected =
+                                  !_showAllCategories &&
+                                  _selectedCategory == category;
+                              return GestureDetector(
+                                onTap: () => setState(() {
+                                  _showAllCategories = false;
+                                  _selectedCategory = category;
+                                }),
+                                child: Container(
+                                  margin: const EdgeInsets.only(right: 8),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? const Color(0xFF6DBF99)
+                                        : const Color(0xFFF2F2F2),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    category,
                                     style: TextStyle(
-                                        fontSize: 12,
-                                        color: isSelected
-                                            ? Colors.white
-                                            : Colors.black54,
-                                        fontWeight: isSelected
-                                            ? FontWeight.w600
-                                            : FontWeight.normal)),
-                              ),
-                            );
-                          }),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 14),
-
-                    // ── Grid ───────────────────────────────────────────
-                    _loadingItems
-                        ? const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 60),
-                            child: Center(
-                              child: CircularProgressIndicator(
-                                  color: Color(0xFF6DBF99)),
-                            ),
-                          )
-                        : items.isEmpty
-                        ? Padding(
-                            padding:
-                                const EdgeInsets.symmetric(vertical: 40),
-                            child: Center(
-                              child: Column(
-                                children: [
-                                  const Icon(Icons.search_off,
-                                      color: Colors.black26, size: 48),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    _searchQuery.isNotEmpty
-                                        ? 'No results for "$_searchQuery"'
-                                        : 'No listings available yet',
-                                    style: const TextStyle(
-                                        color: Colors.black45, fontSize: 14),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (otherItems.isNotEmpty)
-                                GridView.count(
-                                  shrinkWrap: true,
-                                  physics:
-                                      const NeverScrollableScrollPhysics(),
-                                  crossAxisCount: 2,
-                                  crossAxisSpacing: 12,
-                                  mainAxisSpacing: 12,
-                                  childAspectRatio: 1.1,
-                                  children: otherItems
-                                      .map((item) => _buildCategoryCard(item))
-                                      .toList(),
-                                ),
-                              // Next page of the feed (hidden while a search
-                              // is active — search already covers everything).
-                              if (_hasMoreItems && _searchQuery.isEmpty) ...[
-                                const SizedBox(height: 16),
-                                Center(
-                                  child: OutlinedButton.icon(
-                                    onPressed: _loadingMore
-                                        ? null
-                                        : _loadMoreItems,
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor:
-                                          const Color(0xFF1D9E75),
-                                      side: const BorderSide(
-                                          color: Color(0xFF6DBF99)),
-                                      shape: RoundedRectangleBorder(
-                                          borderRadius:
-                                              BorderRadius.circular(24)),
+                                      fontSize: 12,
+                                      color: isSelected
+                                          ? Colors.white
+                                          : Colors.black54,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w600
+                                          : FontWeight.normal,
                                     ),
-                                    icon: _loadingMore
-                                        ? const SizedBox(
-                                            width: 16,
-                                            height: 16,
-                                            child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                                color: Color(0xFF6DBF99)),
-                                          )
-                                        : const Icon(
-                                            Icons.expand_more, size: 18),
-                                    label: Text(_loadingMore
-                                        ? 'Loading…'
-                                        : 'Load more listings'),
                                   ),
                                 ),
-                              ],
-                              // The user's own posts always sit at the bottom
-                              // of the feed, under their own header.
-                              if (myItems.isNotEmpty) ...[
-                                const SizedBox(height: 24),
-                                const Row(
+                              );
+                            }),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 14),
+
+                      // ── Grid ───────────────────────────────────────────
+                      _loadingItems
+                          ? const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 60),
+                              child: Center(
+                                child: CircularProgressIndicator(
+                                  color: Color(0xFF6DBF99),
+                                ),
+                              ),
+                            )
+                          : items.isEmpty
+                          ? Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 40),
+                              child: Center(
+                                child: Column(
                                   children: [
-                                    Icon(Icons.storefront_outlined,
-                                        color: Color(0xFF6DBF99), size: 18),
-                                    SizedBox(width: 6),
-                                    Text('My Listings',
-                                        style: TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.black87)),
+                                    const Icon(
+                                      Icons.search_off,
+                                      color: Colors.black26,
+                                      size: 48,
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      _searchQuery.isNotEmpty
+                                          ? 'No results for "$_searchQuery"'
+                                          : 'No listings available yet',
+                                      style: const TextStyle(
+                                        color: Colors.black45,
+                                        fontSize: 14,
+                                      ),
+                                    ),
                                   ],
                                 ),
-                                const SizedBox(height: 12),
-                                GridView.count(
-                                  shrinkWrap: true,
-                                  physics:
-                                      const NeverScrollableScrollPhysics(),
-                                  crossAxisCount: 2,
-                                  crossAxisSpacing: 12,
-                                  mainAxisSpacing: 12,
-                                  childAspectRatio: 1.1,
-                                  children: myItems
-                                      .map((item) => _buildCategoryCard(item))
-                                      .toList(),
-                                ),
+                              ),
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (_showAllCategories &&
+                                    _searchQuery.isEmpty &&
+                                    _filterSortBy == 'Default')
+                                  _buildFeaturedEliteBanner(otherItems),
+                                if (otherItems.isNotEmpty)
+                                  GridView.count(
+                                    shrinkWrap: true,
+                                    physics:
+                                        const NeverScrollableScrollPhysics(),
+                                    crossAxisCount: 2,
+                                    crossAxisSpacing: 12,
+                                    mainAxisSpacing: 12,
+                                    childAspectRatio: 1.1,
+                                    children: otherItems
+                                        .map((item) => _buildCategoryCard(item))
+                                        .toList(),
+                                  ),
+                                // Next page of the feed (hidden while a search
+                                // is active — search already covers everything).
+                                if (_hasMoreItems && _searchQuery.isEmpty) ...[
+                                  const SizedBox(height: 16),
+                                  Center(
+                                    child: OutlinedButton.icon(
+                                      onPressed: _loadingMore
+                                          ? null
+                                          : _loadMoreItems,
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: const Color(
+                                          0xFF1D9E75,
+                                        ),
+                                        side: const BorderSide(
+                                          color: Color(0xFF6DBF99),
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            24,
+                                          ),
+                                        ),
+                                      ),
+                                      icon: _loadingMore
+                                          ? const SizedBox(
+                                              width: 16,
+                                              height: 16,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: Color(0xFF6DBF99),
+                                              ),
+                                            )
+                                          : const Icon(
+                                              Icons.expand_more,
+                                              size: 18,
+                                            ),
+                                      label: Text(
+                                        _loadingMore
+                                            ? 'Loading…'
+                                            : 'Load more listings',
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                // The user's own posts always sit at the bottom
+                                // of the feed, under their own header.
+                                if (myItems.isNotEmpty) ...[
+                                  const SizedBox(height: 24),
+                                  const Row(
+                                    children: [
+                                      Icon(
+                                        Icons.storefront_outlined,
+                                        color: Color(0xFF6DBF99),
+                                        size: 18,
+                                      ),
+                                      SizedBox(width: 6),
+                                      Text(
+                                        'My Listings',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.black87,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  GridView.count(
+                                    shrinkWrap: true,
+                                    physics:
+                                        const NeverScrollableScrollPhysics(),
+                                    crossAxisCount: 2,
+                                    crossAxisSpacing: 12,
+                                    mainAxisSpacing: 12,
+                                    childAspectRatio: 1.1,
+                                    children: myItems
+                                        .map((item) => _buildCategoryCard(item))
+                                        .toList(),
+                                  ),
+                                ],
                               ],
-                            ],
-                          ),
+                            ),
 
-                    const SizedBox(height: 80),
-                  ],
-                ),
+                      const SizedBox(height: 80),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1739,50 +2025,12 @@ class _DashboardPageState extends State<DashboardPage> {
       ),
 
       // ── Bottom Nav ────────────────────────────────────────────────────────
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.08),
-              blurRadius: 10,
-              offset: const Offset(0, -2),
-            ),
-          ],
-        ),
-        child: BottomNavigationBar(
-          currentIndex: _selectedIndex,
-          onTap: _onTabTapped,
-          backgroundColor: Colors.white,
-          selectedItemColor: const Color(0xFF6DBF99),
-          unselectedItemColor: Colors.black45,
-          showSelectedLabels: true,
-          showUnselectedLabels: true,
-          type: BottomNavigationBarType.fixed,
-          elevation: 0,
-          items: [
-            const BottomNavigationBarItem(
-                icon: Icon(Icons.home_outlined),
-                activeIcon: Icon(Icons.home),
-                label: 'Home'),
-            const BottomNavigationBarItem(
-                icon: Icon(Icons.shopping_cart_outlined),
-                activeIcon: Icon(Icons.shopping_cart),
-                label: 'Explore'),
-            BottomNavigationBarItem(
-                icon: NotificationDot(
-                    show: _hasUnseenAnnouncements,
-                    child: const Icon(Icons.notifications_outlined)),
-                activeIcon: NotificationDot(
-                    show: _hasUnseenAnnouncements,
-                    child: const Icon(Icons.notifications)),
-                label: 'Announcements'),
-            const BottomNavigationBarItem(
-                icon: Icon(Icons.person_outline),
-                activeIcon: Icon(Icons.person),
-                label: 'Profile'),
-          ],
-        ),
+      // Shared widget + zero-length route transitions (see instantRoute), so
+      // the bar stays visually fixed instead of sliding in with each tab.
+      bottomNavigationBar: AppBottomNav(
+        currentIndex: _selectedIndex,
+        onTap: _onTabTapped,
+        hasUnseenAnnouncements: _hasUnseenAnnouncements,
       ),
     );
   }
@@ -1799,20 +2047,24 @@ class _DashboardPageState extends State<DashboardPage> {
           backgroundColor: Colors.white,
           foregroundColor: Colors.black87,
           elevation: 0,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(30),
+          ),
         ),
-        child: Text(label,
-            style:
-                const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+        child: Text(
+          label,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+        ),
       ),
     );
   }
 
   Widget _filterChip(String label, VoidCallback onRemove) {
     return Chip(
-      label: Text(label,
-          style: const TextStyle(fontSize: 11, color: Colors.white)),
+      label: Text(
+        label,
+        style: const TextStyle(fontSize: 11, color: Colors.white),
+      ),
       backgroundColor: const Color(0xFF6DBF99),
       deleteIcon: const Icon(Icons.close, size: 14, color: Colors.white),
       onDeleted: onRemove,
@@ -1823,15 +2075,24 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _cardImage(String path) {
     Widget placeholder() => Container(
-          color: const Color(0xFFD6F0E4),
-          child: const Icon(Icons.image_not_supported_outlined,
-              color: Colors.white54, size: 40),
-        );
+      color: const Color(0xFFD6F0E4),
+      child: const Icon(
+        Icons.image_not_supported_outlined,
+        color: Colors.white54,
+        size: 40,
+      ),
+    );
     return path.startsWith('http')
-        ? Image.network(path,
-            fit: BoxFit.cover, errorBuilder: (_, __, ___) => placeholder())
-        : Image.asset(path,
-            fit: BoxFit.cover, errorBuilder: (_, __, ___) => placeholder());
+        ? Image.network(
+            path,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => placeholder(),
+          )
+        : Image.asset(
+            path,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => placeholder(),
+          );
   }
 
   /// Opens the full product page for [item] and re-syncs state on return.
@@ -1866,10 +2127,220 @@ class _DashboardPageState extends State<DashboardPage> {
     _loadReservedForMe();
   }
 
+  Widget _buildFeaturedEliteBanner(List<LivestockItem> items) {
+    final featured = items
+        .where(
+          (i) =>
+              (i.sellerTier == 'Animart Elite' ||
+                  i.sellerTier == 'Elite' ||
+                  i.sellerTier == 'VIP') &&
+              i.status != 'sold' &&
+              i.status != 'reserved',
+        )
+        .take(10)
+        .toList();
+    if (featured.isEmpty) return const SizedBox.shrink();
+
+    Widget bannerImage(String path) {
+      if (path.isEmpty) {
+        return Container(
+          color: const Color(0xFFEAF8F0),
+          child: const Icon(Icons.pets, color: Color(0xFF1D9E75)),
+        );
+      }
+      final isNetwork =
+          path.startsWith('http://') || path.startsWith('https://');
+      if (isNetwork) {
+        return Image.network(
+          path,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => Container(
+            color: const Color(0xFFEAF8F0),
+            child: const Icon(
+              Icons.broken_image_outlined,
+              color: Color(0xFF1D9E75),
+            ),
+          ),
+        );
+      }
+      return Image.asset(
+        path,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => Container(
+          color: const Color(0xFFEAF8F0),
+          child: const Icon(
+            Icons.image_not_supported_outlined,
+            color: Color(0xFF1D9E75),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF1D9E75), Color(0xFF6DBF99)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF1D9E75).withOpacity(0.18),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  Icon(
+                    Icons.workspace_premium_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Featured on AniMart',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    'Elite Sellers',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Top listings from Animart Elite sellers',
+                style: TextStyle(color: Colors.white70, fontSize: 12),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 132,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: featured.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  itemBuilder: (_, i) {
+                    final item = featured[i];
+                    return GestureDetector(
+                      onTap: () => _openListing(item),
+                      child: Container(
+                        width: 220,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          children: [
+                            ClipRRect(
+                              borderRadius: const BorderRadius.horizontal(
+                                left: Radius.circular(14),
+                              ),
+                              child: SizedBox(
+                                width: 86,
+                                height: 132,
+                                child: bannerImage(item.imagePath),
+                              ),
+                            ),
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.all(10),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF3E8FF),
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: const Text(
+                                        'Top Placement',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF7C3AED),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      item.label,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.black87,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      item.priceText,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF1D9E75),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      item.sellerName.isNotEmpty
+                                          ? item.sellerName
+                                          : 'Elite Seller',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        color: Colors.black45,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
   Widget _buildCategoryCard(LivestockItem item) {
     final isFav = _favourites.contains(item.id);
-    final isUnavailable =
-        item.status == 'sold' || item.status == 'reserved';
+    final isUnavailable = item.status == 'sold' || item.status == 'reserved';
     // The winning buyer keeps full access to the listing reserved for them.
     final reservedForMe =
         item.status == 'reserved' && _reservedForMe.contains(item.id);
@@ -1883,7 +2354,8 @@ class _DashboardPageState extends State<DashboardPage> {
               context,
               item.status == 'reserved'
                   ? 'This listing is reserved for another buyer.'
-                  : 'This listing has been sold.')
+                  : 'This listing has been sold.',
+            )
           : () => _openListing(item),
       child: Container(
         decoration: BoxDecoration(
@@ -1899,39 +2371,44 @@ class _DashboardPageState extends State<DashboardPage> {
             if (greyed)
               ColorFiltered(
                 colorFilter: const ColorFilter.mode(
-                    Colors.grey, BlendMode.saturation),
+                  Colors.grey,
+                  BlendMode.saturation,
+                ),
                 child: _cardImage(item.imagePath),
               )
             else
               _cardImage(item.imagePath),
-            if (greyed)
-              Container(color: Colors.white.withOpacity(0.45)),
+            if (greyed) Container(color: Colors.white.withOpacity(0.45)),
             if (isUnavailable)
               Positioned(
                 top: 8,
                 left: 8,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: reservedForMe
                         ? const Color(0xE61D9E75)
                         : item.status == 'reserved'
-                            ? const Color(0xCCE65100)
-                            : Colors.black.withOpacity(0.65),
+                        ? const Color(0xCCE65100)
+                        : Colors.black.withOpacity(0.65),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                      reservedForMe
-                          ? 'RESERVED FOR YOU'
-                          : item.status == 'reserved'
-                              ? 'RESERVED'
-                              : 'SOLD',
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1)),
+                    reservedForMe
+                        ? 'RESERVED FOR YOU'
+                        : item.status == 'reserved'
+                        ? 'RESERVED'
+                        : 'SOLD',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1,
+                    ),
+                  ),
                 ),
               ),
             Positioned(
@@ -1939,8 +2416,10 @@ class _DashboardPageState extends State<DashboardPage> {
               left: 0,
               right: 0,
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.bottomCenter,
@@ -1955,19 +2434,25 @@ class _DashboardPageState extends State<DashboardPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(item.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600)),
+                    Text(
+                      item.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     if (item.priceText.isNotEmpty)
-                      Text(item.priceText,
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500)),
+                      Text(
+                        item.priceText,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -1989,8 +2474,7 @@ class _DashboardPageState extends State<DashboardPage> {
                     ),
                     child: Icon(
                       isFav ? Icons.favorite : Icons.favorite_border,
-                      color:
-                          isFav ? const Color(0xFF6DBF99) : Colors.black45,
+                      color: isFav ? const Color(0xFF6DBF99) : Colors.black45,
                       size: 16,
                     ),
                   ),
@@ -2005,12 +2489,27 @@ class _DashboardPageState extends State<DashboardPage> {
   String _getFormattedDate() {
     final now = DateTime.now();
     const days = [
-      'Monday', 'Tuesday', 'Wednesday',
-      'Thursday', 'Friday', 'Saturday', 'Sunday'
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
     ];
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return '${days[now.weekday - 1]}, ${months[now.month - 1]} ${now.day}';
   }

@@ -1,4 +1,4 @@
-# AniMart — Honest Assessment, Buying Flow & Notification Plan
+# AgriMart — Honest Assessment, Buying Flow & Notification Plan
 
 *Compiled 2026-07-06. Updated 2026-07-07: **Part 1 is fully implemented**
 (commit b488f9f — transactions/reserve flow incl. reserved-buyer UX,
