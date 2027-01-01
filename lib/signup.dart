@@ -67,7 +67,7 @@ class _SignUpPageState extends State<SignUpPage> {
   int _currentStep = 1;
   bool _isSubmitting = false;
 
-  static const Color mint = Color(0xFF91E6C1);
+  static const Color mint = Color(0xFFA7F3D0);
   static const Color dark = Color(0xFF1F2937);
 
   @override
@@ -288,7 +288,7 @@ class _SignUpPageState extends State<SignUpPage> {
 
     if (mounted) {
       setState(() => _livenessResult = result);
-      _showSnack('Face verified!', color: const Color(0xFF4CAF7D));
+      _showSnack('Face verified!', color: const Color(0xFF16AE4A));
     }
   }
 
@@ -453,12 +453,12 @@ class _SignUpPageState extends State<SignUpPage> {
 
       if (res.session != null) {
         // Email confirmation is disabled — user is signed in immediately.
-        _showSnack('Account created!', color: const Color(0xFF4CAF7D));
+        _showSnack('Account created!', color: const Color(0xFF16AE4A));
       } else {
         // Email confirmation is enabled — prompt the user to verify.
         _showSnack(
           'Account created! Please check your email to confirm, then log in.',
-          color: const Color(0xFF4CAF7D),
+          color: const Color(0xFF16AE4A),
         );
       }
       Navigator.pushReplacement(
@@ -620,7 +620,7 @@ class _SignUpPageState extends State<SignUpPage> {
                       'Login',
                       style: TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF4CAF7D),
+                        color: Color(0xFF16AE4A),
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -678,7 +678,7 @@ class _SignUpPageState extends State<SignUpPage> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFA8DFC8),
+                  color: const Color(0xFFA7F3D0),
                   borderRadius: BorderRadius.circular(30),
                 ),
                 child: Row(
@@ -738,7 +738,7 @@ class _SignUpPageState extends State<SignUpPage> {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFA8DFC8),
+                  color: const Color(0xFFA7F3D0),
                   borderRadius: BorderRadius.circular(30),
                 ),
                 child: Row(
@@ -770,7 +770,7 @@ class _SignUpPageState extends State<SignUpPage> {
               child: Container(
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFA8DFC8),
+                  color: const Color(0xFFA7F3D0),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 clipBehavior: Clip.antiAlias,
@@ -848,10 +848,10 @@ class _SignUpPageState extends State<SignUpPage> {
                 decoration: BoxDecoration(
                   color: _livenessResult != null
                       ? const Color(0xFFD4F5E4)
-                      : const Color(0xFFA8DFC8),
+                      : const Color(0xFFA7F3D0),
                   borderRadius: BorderRadius.circular(20),
                   border: _livenessResult != null
-                      ? Border.all(color: const Color(0xFF4CAF7D), width: 1.5)
+                      ? Border.all(color: const Color(0xFF16AE4A), width: 1.5)
                       : null,
                 ),
                 child: Row(
@@ -861,7 +861,7 @@ class _SignUpPageState extends State<SignUpPage> {
                           ? Icons.check_circle_rounded
                           : Icons.face_retouching_natural_rounded,
                       color: _livenessResult != null
-                          ? const Color(0xFF4CAF7D)
+                          ? const Color(0xFF16AE4A)
                           : Colors.black45,
                       size: 22,
                     ),
@@ -941,10 +941,10 @@ class _SignUpPageState extends State<SignUpPage> {
                           'Terms and Conditions',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF4CAF7D),
+                            color: Color(0xFF16AE4A),
                             fontWeight: FontWeight.w600,
                             decoration: TextDecoration.underline,
-                            decorationColor: Color(0xFF4CAF7D),
+                            decorationColor: Color(0xFF16AE4A),
                           ),
                         ),
                       ),
@@ -965,10 +965,10 @@ class _SignUpPageState extends State<SignUpPage> {
                           'Privacy Policy',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF4CAF7D),
+                            color: Color(0xFF16AE4A),
                             fontWeight: FontWeight.w600,
                             decoration: TextDecoration.underline,
-                            decorationColor: Color(0xFF4CAF7D),
+                            decorationColor: Color(0xFF16AE4A),
                           ),
                         ),
                       ),
@@ -999,7 +999,7 @@ class _SignUpPageState extends State<SignUpPage> {
         hintText: hint,
         hintStyle: const TextStyle(color: Colors.black45, fontSize: 14),
         filled: true,
-        fillColor: const Color(0xFFA8DFC8),
+        fillColor: const Color(0xFFA7F3D0),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(30),
           borderSide: BorderSide.none,
@@ -1022,7 +1022,7 @@ class _SignUpPageState extends State<SignUpPage> {
         hintText: hint,
         hintStyle: const TextStyle(color: Colors.black45, fontSize: 14),
         filled: true,
-        fillColor: const Color(0xFFA8DFC8),
+        fillColor: const Color(0xFFA7F3D0),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(30),
           borderSide: BorderSide.none,
@@ -1148,7 +1148,7 @@ class _StepCircle extends StatelessWidget {
           height: 30,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: isActive ? const Color(0xFF91E6C1) : const Color(0xFFD1D5DB),
+            color: isActive ? const Color(0xFFA7F3D0) : const Color(0xFFD1D5DB),
           ),
           alignment: Alignment.center,
           child: isDone
@@ -1179,7 +1179,7 @@ class _StepLine extends StatelessWidget {
       child: Container(
         height: 1.5,
         margin: const EdgeInsets.only(bottom: 18),
-        color: isActive ? const Color(0xFF91E6C1) : const Color(0xFFD1D5DB),
+        color: isActive ? const Color(0xFFA7F3D0) : const Color(0xFFD1D5DB),
       ),
     );
   }

@@ -29,8 +29,8 @@ class ChatsPage extends StatefulWidget {
 }
 
 class _ChatsPageState extends State<ChatsPage> {
-  static const Color _brand = Color(0xFF6DBF99);
-  static const Color _brandDark = Color(0xFF3AA876);
+  static const Color _brand = Color(0xFF0B5E3B);
+  static const Color _brandDark = Color(0xFF16AE4A);
 
   final _searchController = TextEditingController();
 
@@ -742,7 +742,7 @@ class _Avatar extends StatelessWidget {
       width: size,
       height: size,
       decoration: const BoxDecoration(
-        color: Color(0xFFE8F7F1),
+        color: Color(0xFFA7F3D0),
         shape: BoxShape.circle,
       ),
       alignment: Alignment.center,
@@ -753,7 +753,7 @@ class _Avatar extends StatelessWidget {
               style: TextStyle(
                 fontSize: size * 0.34,
                 fontWeight: FontWeight.w700,
-                color: const Color(0xFF3AA876),
+                color: const Color(0xFF16AE4A),
               ),
             )
           : Image.network(
@@ -766,7 +766,7 @@ class _Avatar extends StatelessWidget {
                 style: TextStyle(
                   fontSize: size * 0.34,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF3AA876),
+                  color: const Color(0xFF16AE4A),
                 ),
               ),
             ),
@@ -785,7 +785,7 @@ class _Avatar extends StatelessWidget {
             width: 17,
             height: 17,
             decoration: BoxDecoration(
-              color: const Color(0xFF3AA876),
+              color: const Color(0xFF16AE4A),
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white, width: 2),
             ),

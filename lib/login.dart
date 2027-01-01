@@ -159,7 +159,7 @@ class _LoginPageState extends State<LoginPage> {
                     fontSize: 14,
                   ),
                   filled: true,
-                  fillColor: const Color(0xFFA8DFC8),
+                  fillColor: const Color(0xFFA7F3D0),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(30),
                     borderSide: BorderSide.none,
@@ -184,7 +184,7 @@ class _LoginPageState extends State<LoginPage> {
                     fontSize: 14,
                   ),
                   filled: true,
-                  fillColor: const Color(0xFFA8DFC8),
+                  fillColor: const Color(0xFFA7F3D0),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(30),
                     borderSide: BorderSide.none,
@@ -227,7 +227,7 @@ class _LoginPageState extends State<LoginPage> {
                   'Forgot Password?',
                   style: TextStyle(
                     fontSize: 13,
-                    color: Color(0xFF4CAF7D),
+                    color: Color(0xFF16AE4A),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -242,7 +242,7 @@ class _LoginPageState extends State<LoginPage> {
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _handleLogin,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF6DBF99),
+                    backgroundColor: const Color(0xFF0B5E3B),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30),
                     ),
@@ -295,7 +295,7 @@ class _LoginPageState extends State<LoginPage> {
                       'Sign Up',
                       style: TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF4CAF7D),
+                        color: Color(0xFF16AE4A),
                         fontWeight: FontWeight.w600,
                       ),
                     ),

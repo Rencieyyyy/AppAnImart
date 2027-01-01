@@ -127,7 +127,7 @@ class _UserListingsPageState extends State<UserListingsPage> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('Delete listings',
             style: TextStyle(
-                fontWeight: FontWeight.bold, color: Color(0xFF1A2E22))),
+                fontWeight: FontWeight.bold, color: Color(0xFF1F2937))),
         content: Text(
           ids.length == 1
               ? 'Delete this listing? This cannot be undone.'
@@ -169,7 +169,7 @@ class _UserListingsPageState extends State<UserListingsPage> {
       if (mounted) {
         showTopMessage(context,
             ids.length == 1 ? 'Listing deleted.' : '${ids.length} listings deleted.',
-            isError: false, backgroundColor: const Color(0xFF6DBF99));
+            isError: false, backgroundColor: const Color(0xFF0B5E3B));
       }
     } catch (e) {
       debugPrint('Bulk delete failed: $e');
@@ -268,7 +268,7 @@ class _UserListingsPageState extends State<UserListingsPage> {
                   ? 'Listing enabled and visible to buyers.'
                   : '${ids.length} listings enabled.'),
           isError: false,
-          backgroundColor: const Color(0xFF6DBF99),
+          backgroundColor: const Color(0xFF0B5E3B),
         );
       }
     } catch (e) {
@@ -300,7 +300,7 @@ class _UserListingsPageState extends State<UserListingsPage> {
           _selectionMode && _isOwner ? _buildSelectionBar() : null,
       body: _loading
           ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFF6DBF99)))
+              child: CircularProgressIndicator(color: Color(0xFF0B5E3B)))
           : _listings.isEmpty
               ? const Center(
                   child: Column(
@@ -315,7 +315,7 @@ class _UserListingsPageState extends State<UserListingsPage> {
                   ),
                 )
               : RefreshIndicator(
-                  color: const Color(0xFF6DBF99),
+                  color: const Color(0xFF0B5E3B),
                   onRefresh: _loadListings,
                   child: GridView.builder(
                     padding: const EdgeInsets.all(16),
@@ -339,7 +339,7 @@ class _UserListingsPageState extends State<UserListingsPage> {
       final allSelected =
           _listings.isNotEmpty && _selectedIds.length == _listings.length;
       return AppBar(
-        backgroundColor: const Color(0xFF3AA876),
+        backgroundColor: const Color(0xFF16AE4A),
         foregroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
@@ -359,7 +359,7 @@ class _UserListingsPageState extends State<UserListingsPage> {
       );
     }
     return AppBar(
-      backgroundColor: const Color(0xFF6DBF99),
+      backgroundColor: const Color(0xFF0B5E3B),
       foregroundColor: Colors.white,
       elevation: 0,
       title: Text(title,
@@ -393,7 +393,7 @@ class _UserListingsPageState extends State<UserListingsPage> {
                     width: 24,
                     height: 24,
                     child: CircularProgressIndicator(
-                        strokeWidth: 2.5, color: Color(0xFF3AA876)),
+                        strokeWidth: 2.5, color: Color(0xFF16AE4A)),
                   ),
                 ),
               )
@@ -402,14 +402,14 @@ class _UserListingsPageState extends State<UserListingsPage> {
                   _barAction(
                     icon: Icons.visibility_outlined,
                     label: 'Enable',
-                    color: const Color(0xFF3AA876),
+                    color: const Color(0xFF16AE4A),
                     enabled: hasSelection,
                     onTap: () => _setStatusSelected('active'),
                   ),
                   _barAction(
                     icon: Icons.visibility_off_outlined,
                     label: 'Disable',
-                    color: const Color(0xFFFF9800),
+                    color: const Color(0xFFFB8F24),
                     enabled: hasSelection,
                     onTap: () => _setStatusSelected('disabled'),
                   ),
@@ -518,7 +518,7 @@ class _UserListingsPageState extends State<UserListingsPage> {
       child: Container(
         decoration: BoxDecoration(
           border: Border.all(
-            color: selected ? const Color(0xFF3AA876) : const Color(0xFF6DBF99),
+            color: selected ? const Color(0xFF16AE4A) : const Color(0xFF0B5E3B),
             width: selected ? 2.5 : 1.5,
           ),
           borderRadius: BorderRadius.circular(12),
@@ -554,7 +554,7 @@ class _UserListingsPageState extends State<UserListingsPage> {
                       const SizedBox(height: 2),
                       Text(price,
                           style: const TextStyle(
-                              color: Color(0xFF6DBF99),
+                              color: Color(0xFF0B5E3B),
                               fontWeight: FontWeight.w600)),
                     ],
                   ),
@@ -591,11 +591,11 @@ class _UserListingsPageState extends State<UserListingsPage> {
                   width: 24,
                   height: 24,
                   decoration: BoxDecoration(
-                    color: selected ? const Color(0xFF3AA876) : Colors.white,
+                    color: selected ? const Color(0xFF16AE4A) : Colors.white,
                     shape: BoxShape.circle,
                     border: Border.all(
                         color:
-                            selected ? const Color(0xFF3AA876) : Colors.black38,
+                            selected ? const Color(0xFF16AE4A) : Colors.black38,
                         width: 2),
                   ),
                   child: selected
@@ -611,7 +611,7 @@ class _UserListingsPageState extends State<UserListingsPage> {
 
   Widget _listingImage(String path) {
     Widget placeholder() => Container(
-          color: const Color(0xFFD6F0E4),
+          color: const Color(0xFFA7F3D0),
           alignment: Alignment.center,
           child: Image.asset(
             'images/animartLOGO.png',

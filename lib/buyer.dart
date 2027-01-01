@@ -601,7 +601,7 @@ class _BuyerPageState extends State<BuyerPage> {
                   Navigator.pop(ctx);
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF6DBF99),
+                  backgroundColor: const Color(0xFF0B5E3B),
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
@@ -696,7 +696,7 @@ class _BuyerPageState extends State<BuyerPage> {
                         ),
                         decoration: BoxDecoration(
                           color: sel
-                              ? const Color(0xFF6DBF99)
+                              ? const Color(0xFF0B5E3B)
                               : const Color(0xFFF2F2F2),
                           borderRadius: BorderRadius.circular(20),
                         ),
@@ -734,7 +734,7 @@ class _BuyerPageState extends State<BuyerPage> {
                       children: [
                         Icon(
                           Icons.near_me_outlined,
-                          color: Color(0xFF6DBF99),
+                          color: Color(0xFF0B5E3B),
                           size: 16,
                         ),
                         SizedBox(width: 6),
@@ -742,7 +742,7 @@ class _BuyerPageState extends State<BuyerPage> {
                           'Set your location to filter by distance',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF6DBF99),
+                            color: Color(0xFF0B5E3B),
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -764,7 +764,7 @@ class _BuyerPageState extends State<BuyerPage> {
                           ),
                           decoration: BoxDecoration(
                             color: sel
-                                ? const Color(0xFF6DBF99)
+                                ? const Color(0xFF0B5E3B)
                                 : const Color(0xFFF2F2F2),
                             borderRadius: BorderRadius.circular(20),
                           ),
@@ -819,8 +819,8 @@ class _BuyerPageState extends State<BuyerPage> {
                             Navigator.pop(ctx);
                           },
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF6DBF99),
-                            side: const BorderSide(color: Color(0xFF6DBF99)),
+                            foregroundColor: const Color(0xFF0B5E3B),
+                            side: const BorderSide(color: Color(0xFF0B5E3B)),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(30),
                             ),
@@ -850,7 +850,7 @@ class _BuyerPageState extends State<BuyerPage> {
                             Navigator.pop(ctx);
                           },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF6DBF99),
+                            backgroundColor: const Color(0xFF0B5E3B),
                             foregroundColor: Colors.white,
                             elevation: 0,
                             shape: RoundedRectangleBorder(
@@ -976,7 +976,7 @@ class _BuyerPageState extends State<BuyerPage> {
         borderRadius: BorderRadius.circular(8),
         child: Row(
           children: [
-            const Icon(Icons.chevron_left, size: 20, color: Color(0xFF6DBF99)),
+            const Icon(Icons.chevron_left, size: 20, color: Color(0xFF0B5E3B)),
             const SizedBox(width: 2),
             Flexible(
               child: Text(
@@ -986,7 +986,7 @@ class _BuyerPageState extends State<BuyerPage> {
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF3AA876),
+                  color: Color(0xFF16AE4A),
                 ),
               ),
             ),
@@ -1144,11 +1144,11 @@ class _BuyerPageState extends State<BuyerPage> {
     return Container(
       width: double.infinity,
       height: double.infinity,
-      color: const Color(0xFFE8F7F1),
+      color: const Color(0xFFA7F3D0),
       alignment: Alignment.center,
       child: livestockCategoryIcon(
         _browsingCategories ? name : _selectedCategory,
-        color: const Color(0xFF6DBF99),
+        color: const Color(0xFF0B5E3B),
         size: 34,
       ),
     );
@@ -1220,12 +1220,12 @@ class _BuyerPageState extends State<BuyerPage> {
                     ),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? const Color(0xFFE8F7F1)
+                          ? const Color(0xFFA7F3D0)
                           : const Color(0xFFF9F9F9),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: isSelected
-                            ? const Color(0xFF6DBF99)
+                            ? const Color(0xFF0B5E3B)
                             : Colors.transparent,
                         width: 1.5,
                       ),
@@ -1235,7 +1235,7 @@ class _BuyerPageState extends State<BuyerPage> {
                         livestockCategoryIcon(
                           cat,
                           color: isSelected
-                              ? const Color(0xFF6DBF99)
+                              ? const Color(0xFF0B5E3B)
                               : Colors.black45,
                           size: 20,
                         ),
@@ -1249,7 +1249,7 @@ class _BuyerPageState extends State<BuyerPage> {
                                   ? FontWeight.w600
                                   : FontWeight.normal,
                               color: isSelected
-                                  ? const Color(0xFF6DBF99)
+                                  ? const Color(0xFF0B5E3B)
                                   : Colors.black87,
                             ),
                           ),
@@ -1261,7 +1261,7 @@ class _BuyerPageState extends State<BuyerPage> {
                           ),
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? const Color(0xFF6DBF99)
+                                ? const Color(0xFF0B5E3B)
                                 : const Color(0xFFEEEEEE),
                             borderRadius: BorderRadius.circular(20),
                           ),
@@ -1357,12 +1357,12 @@ class _BuyerPageState extends State<BuyerPage> {
                             width: 42,
                             height: 42,
                             decoration: const BoxDecoration(
-                              color: Color(0xFFE8F7F1),
+                              color: Color(0xFFA7F3D0),
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
                               Icons.favorite,
-                              color: Color(0xFF6DBF99),
+                              color: Color(0xFF0B5E3B),
                               size: 20,
                             ),
                           ),
@@ -1411,7 +1411,7 @@ class _BuyerPageState extends State<BuyerPage> {
                       child: loadingFavs
                           ? const Center(
                               child: CircularProgressIndicator(
-                                color: Color(0xFF6DBF99),
+                                color: Color(0xFF0B5E3B),
                               ),
                             )
                           : favs.isEmpty
@@ -1428,7 +1428,7 @@ class _BuyerPageState extends State<BuyerPage> {
                                     ),
                                     child: const Icon(
                                       Icons.favorite_border,
-                                      color: Color(0xFF6DBF99),
+                                      color: Color(0xFF0B5E3B),
                                       size: 40,
                                     ),
                                   ),
@@ -1520,7 +1520,7 @@ class _BuyerPageState extends State<BuyerPage> {
                                               Text(
                                                 item.price,
                                                 style: const TextStyle(
-                                                  color: Color(0xFF6DBF99),
+                                                  color: Color(0xFF0B5E3B),
                                                   fontWeight: FontWeight.bold,
                                                   fontSize: 14,
                                                 ),
@@ -1564,12 +1564,12 @@ class _BuyerPageState extends State<BuyerPage> {
                                             width: 36,
                                             height: 36,
                                             decoration: const BoxDecoration(
-                                              color: Color(0xFFE8F7F1),
+                                              color: Color(0xFFA7F3D0),
                                               shape: BoxShape.circle,
                                             ),
                                             child: const Icon(
                                               Icons.favorite,
-                                              color: Color(0xFF6DBF99),
+                                              color: Color(0xFF0B5E3B),
                                               size: 18,
                                             ),
                                           ),
@@ -1648,7 +1648,7 @@ class _BuyerPageState extends State<BuyerPage> {
               right: 16,
             ),
             decoration: const BoxDecoration(
-              color: Color(0xFF6DBF99),
+              color: Color(0xFF0B5E3B),
               borderRadius: BorderRadius.only(
                 bottomLeft: Radius.circular(24),
                 bottomRight: Radius.circular(24),
@@ -1696,46 +1696,6 @@ class _BuyerPageState extends State<BuyerPage> {
                                     decoration: const BoxDecoration(
                                       color: Colors.white,
                                       shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        // ★ Heart icon
-                        GestureDetector(
-                          onTap: _showFavourites,
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Icon(
-                                _favourites.isEmpty
-                                    ? Icons.favorite_border
-                                    : Icons.favorite,
-                                color: Colors.white,
-                                size: 24,
-                              ),
-                              if (_favourites.isNotEmpty)
-                                Positioned(
-                                  top: -4,
-                                  right: -4,
-                                  child: Container(
-                                    width: 14,
-                                    height: 14,
-                                    decoration: const BoxDecoration(
-                                      color: Colors.white,
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        '${_favourites.length}',
-                                        style: const TextStyle(
-                                          fontSize: 8,
-                                          color: Color(0xFF6DBF99),
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
                                     ),
                                   ),
                                 ),
@@ -1791,7 +1751,7 @@ class _BuyerPageState extends State<BuyerPage> {
           // ── Body ───────────────────────────────────────────────────────────
           Expanded(
             child: RefreshIndicator(
-              color: const Color(0xFF6DBF99),
+              color: const Color(0xFF0B5E3B),
               onRefresh: _refreshAll,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -1830,7 +1790,7 @@ class _BuyerPageState extends State<BuyerPage> {
                             children: [
                               const Icon(
                                 Icons.location_on,
-                                color: Color(0xFF6DBF99),
+                                color: Color(0xFF0B5E3B),
                                 size: 16,
                               ),
                               const SizedBox(width: 4),
@@ -1876,14 +1836,14 @@ class _BuyerPageState extends State<BuyerPage> {
                               vertical: 10,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFE8F7F1),
+                              color: const Color(0xFFA7F3D0),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: const Row(
                               children: [
                                 Icon(
                                   Icons.near_me_outlined,
-                                  color: Color(0xFF6DBF99),
+                                  color: Color(0xFF0B5E3B),
                                   size: 18,
                                 ),
                                 SizedBox(width: 8),
@@ -1968,7 +1928,7 @@ class _BuyerPageState extends State<BuyerPage> {
                             padding: EdgeInsets.symmetric(vertical: 80),
                             child: Center(
                               child: CircularProgressIndicator(
-                                color: Color(0xFF6DBF99),
+                                color: Color(0xFF0B5E3B),
                               ),
                             ),
                           )
@@ -2012,14 +1972,13 @@ class _BuyerPageState extends State<BuyerPage> {
                                 ),
                             itemBuilder: (context, index) {
                               final item = items[index];
-                              final isFav = _favourites.contains(item.id);
                               final distance = _distanceOf(item);
                               return GestureDetector(
                                 onTap: () => _openListing(item),
                                 child: Container(
                                   decoration: BoxDecoration(
                                     border: Border.all(
-                                      color: const Color(0xFF6DBF99),
+                                      color: const Color(0xFF0B5E3B),
                                       width: 1.5,
                                     ),
                                     borderRadius: BorderRadius.circular(12),
@@ -2057,35 +2016,6 @@ class _BuyerPageState extends State<BuyerPage> {
                                             // their priority placement in the
                                             // feed without any visible
                                             // indicator.
-                                            // ★ Per-card fav toggle
-                                            Positioned(
-                                              top: 6,
-                                              right: 6,
-                                              child: GestureDetector(
-                                                onTap: () =>
-                                                    _toggleFavorite(item.id),
-                                                child: Container(
-                                                  width: 28,
-                                                  height: 28,
-                                                  decoration: BoxDecoration(
-                                                    color: Colors.white
-                                                        .withOpacity(0.9),
-                                                    shape: BoxShape.circle,
-                                                  ),
-                                                  child: Icon(
-                                                    isFav
-                                                        ? Icons.favorite
-                                                        : Icons.favorite_border,
-                                                    color: isFav
-                                                        ? const Color(
-                                                            0xFF6DBF99,
-                                                          )
-                                                        : Colors.black45,
-                                                    size: 15,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
                                           ],
                                         ),
                                       ),
@@ -2114,7 +2044,7 @@ class _BuyerPageState extends State<BuyerPage> {
                                             Text(
                                               item.price,
                                               style: const TextStyle(
-                                                color: Color(0xFF6DBF99),
+                                                color: Color(0xFF0B5E3B),
                                                 fontWeight: FontWeight.w600,
                                                 fontSize: 13,
                                               ),
@@ -2165,8 +2095,8 @@ class _BuyerPageState extends State<BuyerPage> {
                         child: OutlinedButton.icon(
                           onPressed: _loadingMore ? null : _loadMoreListings,
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF1D9E75),
-                            side: const BorderSide(color: Color(0xFF6DBF99)),
+                            foregroundColor: const Color(0xFF0B5E3B),
+                            side: const BorderSide(color: Color(0xFF0B5E3B)),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(24),
                             ),
@@ -2177,7 +2107,7 @@ class _BuyerPageState extends State<BuyerPage> {
                                   height: 16,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: Color(0xFF6DBF99),
+                                    color: Color(0xFF0B5E3B),
                                   ),
                                 )
                               : const Icon(Icons.expand_more, size: 18),
@@ -2252,7 +2182,7 @@ class _BuyerPageState extends State<BuyerPage> {
     Widget placeholder() => Container(
       width: width,
       height: height,
-      color: const Color(0xFFD6F0E4),
+      color: const Color(0xFFA7F3D0),
       alignment: Alignment.center,
       child: Image.asset(
         'images/animartLOGO.png',
@@ -2285,7 +2215,7 @@ class _BuyerPageState extends State<BuyerPage> {
         label,
         style: const TextStyle(fontSize: 11, color: Colors.white),
       ),
-      backgroundColor: const Color(0xFF6DBF99),
+      backgroundColor: const Color(0xFF0B5E3B),
       deleteIcon: const Icon(Icons.close, size: 14, color: Colors.white),
       onDeleted: onRemove,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,

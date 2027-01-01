@@ -10,7 +10,7 @@ import 'notification_dot.dart';
 /// makes the bar look like a fixed piece of chrome instead of something that
 /// slides in with each page.
 class AppBottomNav extends StatelessWidget {
-  static const Color brand = Color(0xFF6DBF99);
+  static const Color brand = Color(0xFF0B5E3B);
 
   /// Which tab is highlighted: 0 Home, 1 Explore, 2 Announcements, 3 Profile.
   final int currentIndex;
@@ -58,7 +58,7 @@ class AppBottomNav extends StatelessWidget {
           const BottomNavigationBarItem(
             icon: Icon(Icons.shopping_cart_outlined),
             activeIcon: Icon(Icons.shopping_cart),
-            label: 'Explore',
+            label: 'Add to Cart',
           ),
           BottomNavigationBarItem(
             icon: NotificationDot(

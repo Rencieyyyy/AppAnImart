@@ -196,7 +196,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       hintText: hint,
       hintStyle: const TextStyle(color: Colors.black45, fontSize: 14),
       filled: true,
-      fillColor: const Color(0xFFA8DFC8),
+      fillColor: const Color(0xFFA7F3D0),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(30),
         borderSide: BorderSide.none,
@@ -242,7 +242,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
               Icon(
                 _codeSent ? Icons.mark_email_read_outlined : Icons.lock_reset,
                 size: 72,
-                color: const Color(0xFF4CAF7D),
+                color: const Color(0xFF16AE4A),
               ),
               const SizedBox(height: 20),
               Text(
@@ -267,7 +267,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   child: ElevatedButton(
                     onPressed: _busy ? null : _sendCode,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF6DBF99),
+                      backgroundColor: const Color(0xFF0B5E3B),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(30)),
                       elevation: 0,
@@ -330,7 +330,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                   child: ElevatedButton(
                     onPressed: _busy ? null : _resetPassword,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF6DBF99),
+                      backgroundColor: const Color(0xFF0B5E3B),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(30)),
                       elevation: 0,
@@ -366,7 +366,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                             'Resend code',
                             style: TextStyle(
                               fontSize: 13,
-                              color: Color(0xFF4CAF7D),
+                              color: Color(0xFF16AE4A),
                               fontWeight: FontWeight.w700,
                             ),
                           ),

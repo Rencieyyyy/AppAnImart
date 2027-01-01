@@ -16,7 +16,7 @@ void showTopMessage(
   final overlay = Overlay.of(context, rootOverlay: true);
 
   final bg = backgroundColor ??
-      (isError ? const Color(0xFFE53935) : const Color(0xFF3AA876));
+      (isError ? const Color(0xFFE53935) : const Color(0xFF16AE4A));
   final iconData =
       icon ?? (isError ? Icons.error_outline : Icons.check_circle_outline);
 

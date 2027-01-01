@@ -55,7 +55,7 @@ class _BlockedSellersPageState extends State<BlockedSellersPage> {
           ? 'Could not unblock ${user.name}. Please try again.'
           : '${user.name} unblocked. Their listings are visible again.',
       isError: stillBlocked,
-      backgroundColor: stillBlocked ? null : const Color(0xFF6DBF99),
+      backgroundColor: stillBlocked ? null : const Color(0xFF0B5E3B),
     );
   }
 
@@ -78,10 +78,10 @@ class _BlockedSellersPageState extends State<BlockedSellersPage> {
       ),
       body: _loading
           ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFF6DBF99)))
+              child: CircularProgressIndicator(color: Color(0xFF0B5E3B)))
           : _blocked.isEmpty
               ? RefreshIndicator(
-                  color: const Color(0xFF6DBF99),
+                  color: const Color(0xFF0B5E3B),
                   onRefresh: _load,
                   child: ListView(
                     children: const [
@@ -98,7 +98,7 @@ class _BlockedSellersPageState extends State<BlockedSellersPage> {
                   ),
                 )
               : RefreshIndicator(
-                  color: const Color(0xFF6DBF99),
+                  color: const Color(0xFF0B5E3B),
                   onRefresh: _load,
                   child: ListView.separated(
                     padding: const EdgeInsets.all(16),
@@ -126,14 +126,14 @@ class _BlockedSellersPageState extends State<BlockedSellersPage> {
             width: 42,
             height: 42,
             decoration: const BoxDecoration(
-                color: Color(0xFFD6F0E4), shape: BoxShape.circle),
+                color: Color(0xFFA7F3D0), shape: BoxShape.circle),
             clipBehavior: Clip.antiAlias,
             child: user.avatarUrl.isNotEmpty
                 ? Image.network(user.avatarUrl,
                     fit: BoxFit.cover,
                     errorBuilder: (_, e, s) => const Icon(Icons.person,
-                        color: Color(0xFF6DBF99), size: 22))
-                : const Icon(Icons.person, color: Color(0xFF6DBF99), size: 22),
+                        color: Color(0xFF0B5E3B), size: 22))
+                : const Icon(Icons.person, color: Color(0xFF0B5E3B), size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -158,7 +158,7 @@ class _BlockedSellersPageState extends State<BlockedSellersPage> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                border: Border.all(color: const Color(0xFF6DBF99)),
+                border: Border.all(color: const Color(0xFF0B5E3B)),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: busy
@@ -166,11 +166,11 @@ class _BlockedSellersPageState extends State<BlockedSellersPage> {
                       width: 14,
                       height: 14,
                       child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Color(0xFF6DBF99)),
+                          strokeWidth: 2, color: Color(0xFF0B5E3B)),
                     )
                   : const Text('Unblock',
                       style: TextStyle(
-                          color: Color(0xFF1D9E75),
+                          color: Color(0xFF0B5E3B),
                           fontSize: 12,
                           fontWeight: FontWeight.w600)),
             ),

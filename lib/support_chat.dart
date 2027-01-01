@@ -28,7 +28,7 @@ class SupportChatPage extends StatefulWidget {
 }
 
 class _SupportChatPageState extends State<SupportChatPage> {
-  static const Color _brand = Color(0xFF3AA876);
+  static const Color _brand = Color(0xFF16AE4A);
 
   /// Private Storage bucket for chat pictures — never build public URLs
   /// from it; rendering uses signed URLs.
@@ -269,7 +269,7 @@ class _SupportChatPageState extends State<SupportChatPage> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
-        foregroundColor: const Color(0xFF1A2E22),
+        foregroundColor: const Color(0xFF1F2937),
         titleSpacing: 0,
         title: Row(
           children: [
@@ -280,7 +280,7 @@ class _SupportChatPageState extends State<SupportChatPage> {
                   height: 40,
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [Color(0xFF3AA876), Color(0xFF2E8B63)],
+                      colors: [Color(0xFF16AE4A), Color(0xFF2E8B63)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -332,11 +332,11 @@ class _SupportChatPageState extends State<SupportChatPage> {
                           width: 72,
                           height: 72,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE8F8F1),
+                            color: const Color(0xFFA7F3D0),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: const Icon(Icons.lock_outline_rounded,
-                              color: Color(0xFF3AA876), size: 34),
+                              color: Color(0xFF16AE4A), size: 34),
                         ),
                         const SizedBox(height: 16),
                         const Text(
@@ -345,7 +345,7 @@ class _SupportChatPageState extends State<SupportChatPage> {
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
-                            color: Color(0xFF1A2E22),
+                            color: Color(0xFF1F2937),
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -428,7 +428,7 @@ class _SupportChatPageState extends State<SupportChatPage> {
           if (!isUser) ...[
             const CircleAvatar(
               radius: 14,
-              backgroundColor: Color(0xFFE8F8F1),
+              backgroundColor: Color(0xFFA7F3D0),
               child: Icon(Icons.support_agent_rounded,
                   size: 16, color: _brand),
             ),
@@ -473,7 +473,7 @@ class _SupportChatPageState extends State<SupportChatPage> {
                         fontSize: 14,
                         height: 1.35,
                         color:
-                            isUser ? Colors.white : const Color(0xFF1A2E22),
+                            isUser ? Colors.white : const Color(0xFF1F2937),
                       ),
                     ),
                   const SizedBox(height: 3),
@@ -586,7 +586,7 @@ class _SupportChatPageState extends State<SupportChatPage> {
           height: 72,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: const Color(0xFFE8F8F1),
+            color: const Color(0xFFA7F3D0),
             borderRadius: BorderRadius.circular(22),
           ),
           child: const Icon(Icons.forum_rounded, color: _brand, size: 34),
@@ -598,7 +598,7 @@ class _SupportChatPageState extends State<SupportChatPage> {
           style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF1A2E22)),
+              color: Color(0xFF1F2937)),
         ),
         const SizedBox(height: 8),
         const Text(

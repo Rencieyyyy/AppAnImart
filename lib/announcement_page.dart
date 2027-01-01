@@ -76,7 +76,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
 
   // Colors per tag category: [background, border, foreground].
   static const Map<String, List<Color>> _tagColors = {
-    'general': [Color(0xFFE8F8F1), Color(0xFFC2EDD9), Color(0xFF27803F)],
+    'general': [Color(0xFFA7F3D0), Color(0xFFC2EDD9), Color(0xFF27803F)],
     'urgent': [Color(0xFFFDECEC), Color(0xFFF5C2C2), Color(0xFFE53E3E)],
     'event': [Color(0xFFE7F0FB), Color(0xFFC3DBF5), Color(0xFF2563EB)],
     'promo': [Color(0xFFFEF3E2), Color(0xFFFDE08D), Color(0xFFB45309)],
@@ -93,7 +93,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
     Color(0xFFD85A30),
     Color(0xFF378ADD),
     Color(0xFF9B59B6),
-    Color(0xFFE0A526),
+    Color(0xFFFBBF24),
   ];
 
   @override
@@ -408,7 +408,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF1A2E22),
+                        color: Color(0xFF1F2937),
                       ),
                     ),
                     GestureDetector(
@@ -436,12 +436,12 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                               horizontal: 14, vertical: 6),
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? const Color(0xFF6DBF99)
+                                ? const Color(0xFF0B5E3B)
                                 : Colors.white,
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
                               color: isSelected
-                                  ? const Color(0xFF6DBF99)
+                                  ? const Color(0xFF0B5E3B)
                                   : Colors.black12,
                             ),
                           ),
@@ -546,7 +546,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF1A2E22),
+                        color: Color(0xFF1F2937),
                       ),
                     ),
                     GestureDetector(
@@ -583,7 +583,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF1A2E22),
+                          color: Color(0xFF1F2937),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -596,7 +596,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                               style: const TextStyle(
                                   fontWeight: FontWeight.w600,
                                   fontSize: 13,
-                                  color: Color(0xFF1A2E22))),
+                                  color: Color(0xFF1F2937))),
                           const SizedBox(width: 8),
                           const Icon(Icons.access_time_rounded,
                               size: 11, color: Colors.black38),
@@ -620,7 +620,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                         item['body'] as String,
                         style: const TextStyle(
                           fontSize: 14,
-                          color: Color(0xFF3D5247),
+                          color: Color(0xFF1F2937),
                           height: 1.6,
                         ),
                       ),
@@ -676,7 +676,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF1A2E22),
+                          color: Color(0xFF1F2937),
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -717,10 +717,10 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                         CircleAvatar(
                           radius: 16,
                           backgroundColor:
-                              const Color(0xFF6DBF99).withOpacity(0.2),
+                              const Color(0xFF0B5E3B).withOpacity(0.2),
                           child: Text(c['user']![0],
                               style: const TextStyle(
-                                  color: Color(0xFF3AA876),
+                                  color: Color(0xFF16AE4A),
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12)),
                         ),
@@ -736,7 +736,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                                   color: const Color(0xFFF4FAF7),
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
-                                      color: const Color(0xFF6DBF99)
+                                      color: const Color(0xFF0B5E3B)
                                           .withOpacity(0.2)),
                                 ),
                                 child: Column(
@@ -747,12 +747,12 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                                         style: const TextStyle(
                                             fontWeight: FontWeight.w600,
                                             fontSize: 12,
-                                            color: Color(0xFF1A2E22))),
+                                            color: Color(0xFF1F2937))),
                                     const SizedBox(height: 2),
                                     Text(c['text']!,
                                         style: const TextStyle(
                                             fontSize: 13,
-                                            color: Color(0xFF3D5247),
+                                            color: Color(0xFF1F2937),
                                             height: 1.4)),
                                   ],
                                 ),
@@ -775,7 +775,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
               children: [
                 const CircleAvatar(
                   radius: 16,
-                  backgroundColor: Color(0xFF6DBF99),
+                  backgroundColor: Color(0xFF0B5E3B),
                   child: Text('R',
                       style: TextStyle(
                           color: Colors.white,
@@ -789,7 +789,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                          color: const Color(0xFF6DBF99).withOpacity(0.3)),
+                          color: const Color(0xFF0B5E3B).withOpacity(0.3)),
                     ),
                     child: TextField(
                       controller: commentController,
@@ -841,7 +841,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                     width: 38,
                     height: 38,
                     decoration: const BoxDecoration(
-                      color: Color(0xFF6DBF99),
+                      color: Color(0xFF0B5E3B),
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(Icons.send_rounded,
@@ -897,7 +897,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF1A2E22),
+                            color: Color(0xFF1F2937),
                           ),
                         ),
                         GestureDetector(
@@ -947,11 +947,11 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                                   CircleAvatar(
                                     radius: 18,
                                     backgroundColor:
-                                        const Color(0xFF6DBF99).withOpacity(0.2),
+                                        const Color(0xFF0B5E3B).withOpacity(0.2),
                                     child: Text(
                                       c['user']![0],
                                       style: const TextStyle(
-                                          color: Color(0xFF3AA876),
+                                          color: Color(0xFF16AE4A),
                                           fontWeight: FontWeight.bold,
                                           fontSize: 13),
                                     ),
@@ -970,7 +970,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                                             borderRadius:
                                                 BorderRadius.circular(14),
                                             border: Border.all(
-                                              color: const Color(0xFF6DBF99)
+                                              color: const Color(0xFF0B5E3B)
                                                   .withOpacity(0.2),
                                             ),
                                           ),
@@ -984,12 +984,12 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                                                           FontWeight.w600,
                                                       fontSize: 12,
                                                       color:
-                                                          Color(0xFF1A2E22))),
+                                                          Color(0xFF1F2937))),
                                               const SizedBox(height: 3),
                                               Text(c['text']!,
                                                   style: const TextStyle(
                                                       fontSize: 13,
-                                                      color: Color(0xFF3D5247),
+                                                      color: Color(0xFF1F2937),
                                                       height: 1.4)),
                                             ],
                                           ),
@@ -1028,7 +1028,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                       children: [
                         const CircleAvatar(
                           radius: 18,
-                          backgroundColor: Color(0xFF6DBF99),
+                          backgroundColor: Color(0xFF0B5E3B),
                           child: Text('R',
                               style: TextStyle(
                                   color: Colors.white,
@@ -1043,7 +1043,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                               color: const Color(0xFFF4FAF7),
                               borderRadius: BorderRadius.circular(22),
                               border: Border.all(
-                                  color: const Color(0xFF6DBF99)
+                                  color: const Color(0xFF0B5E3B)
                                       .withOpacity(0.3)),
                             ),
                             child: TextField(
@@ -1080,7 +1080,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                             width: 42,
                             height: 42,
                             decoration: const BoxDecoration(
-                                color: Color(0xFF6DBF99),
+                                color: Color(0xFF0B5E3B),
                                 shape: BoxShape.circle),
                             child: const Icon(Icons.send_rounded,
                                 color: Colors.white, size: 18),
@@ -1162,7 +1162,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
             padding: const EdgeInsets.only(
                 top: 50, bottom: 20, left: 16, right: 16),
             decoration: const BoxDecoration(
-              color: Color(0xFF6DBF99),
+              color: Color(0xFF0B5E3B),
               borderRadius: BorderRadius.only(
                 bottomLeft: Radius.circular(24),
                 bottomRight: Radius.circular(24),
@@ -1206,7 +1206,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                   width: 10,
                   height: 10,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF6DBF99),
+                    color: const Color(0xFF0B5E3B),
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
@@ -1216,7 +1216,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF1A2E22),
+                    color: Color(0xFF1F2937),
                   ),
                 ),
                 const Spacer(),
@@ -1249,12 +1249,12 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                           horizontal: 14, vertical: 6),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? const Color(0xFF6DBF99)
+                            ? const Color(0xFF0B5E3B)
                             : Colors.white,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: isSelected
-                              ? const Color(0xFF6DBF99)
+                              ? const Color(0xFF0B5E3B)
                               : Colors.black12,
                         ),
                       ),
@@ -1292,7 +1292,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
           Expanded(
             child: _loading
                 ? const Center(
-                    child: CircularProgressIndicator(color: Color(0xFF6DBF99)),
+                    child: CircularProgressIndicator(color: Color(0xFF0B5E3B)),
                   )
                 : _loadError != null
                 ? Center(
@@ -1316,7 +1316,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                             onPressed: _loadAnnouncements,
                             child: const Text('Retry',
                                 style: TextStyle(
-                                    color: Color(0xFF3AA876),
+                                    color: Color(0xFF16AE4A),
                                     fontWeight: FontWeight.w600)),
                           ),
                         ],
@@ -1350,7 +1350,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                             child: const Text(
                               'Clear filter',
                               style: TextStyle(
-                                  color: Color(0xFF3AA876),
+                                  color: Color(0xFF16AE4A),
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600),
                             ),
@@ -1486,7 +1486,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
               Icon(a['icon'] as IconData,
                   size: 16,
                   color: selected
-                      ? const Color(0xFF3AA876)
+                      ? const Color(0xFF16AE4A)
                       : Colors.black54),
               const SizedBox(width: 8),
               Text(
@@ -1496,7 +1496,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color: selected
                       ? const Color(0xFF27803F)
-                      : const Color(0xFF1A2E22),
+                      : const Color(0xFF1F2937),
                 ),
               ),
             ],
@@ -1508,24 +1508,24 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFF6DBF99)),
+          border: Border.all(color: const Color(0xFF0B5E3B)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(current['icon'] as IconData,
-                size: 13, color: const Color(0xFF3AA876)),
+                size: 13, color: const Color(0xFF16AE4A)),
             const SizedBox(width: 5),
             Text(
               current['label'] as String,
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF3AA876),
+                color: Color(0xFF16AE4A),
               ),
             ),
             const Icon(Icons.arrow_drop_down,
-                size: 18, color: Color(0xFF3AA876)),
+                size: 18, color: Color(0xFF16AE4A)),
           ],
         ),
       ),
@@ -1603,7 +1603,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
     Widget placeholder() => Container(
           width: double.infinity,
           height: height,
-          color: const Color(0xFFE8F8F1),
+          color: const Color(0xFFA7F3D0),
           child: const Icon(Icons.image_not_supported_outlined,
               color: Colors.white54, size: 40),
         );
@@ -1619,10 +1619,10 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
           return Container(
             width: double.infinity,
             height: height,
-            color: const Color(0xFFE8F8F1),
+            color: const Color(0xFFA7F3D0),
             child: const Center(
               child: CircularProgressIndicator(
-                  strokeWidth: 2, color: Color(0xFF6DBF99)),
+                  strokeWidth: 2, color: Color(0xFF0B5E3B)),
             ),
           );
         },
@@ -1651,7 +1651,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-              color: const Color(0xFF6DBF99).withOpacity(0.15)),
+              color: const Color(0xFF0B5E3B).withOpacity(0.15)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.05),
@@ -1683,7 +1683,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w600,
                                       fontSize: 14,
-                                      color: Color(0xFF1A2E22))),
+                                      color: Color(0xFF1F2937))),
                               Row(
                                 children: [
                                   const Icon(Icons.access_time_rounded,
@@ -1703,7 +1703,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                             horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
                           color: isActive
-                              ? const Color(0xFFE8F8F1)
+                              ? const Color(0xFFA7F3D0)
                               : const Color(0xFFFEF3E2),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
@@ -1753,7 +1753,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                       style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF1A2E22))),
+                          color: Color(0xFF1F2937))),
                   const SizedBox(height: 4),
                   Text(
                     item['body'] as String,
@@ -1788,7 +1788,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                     child: Row(
                       children: [
                         const Icon(Icons.mode_comment_outlined,
-                            size: 15, color: Color(0xFF3AA876)),
+                            size: 15, color: Color(0xFF16AE4A)),
                         const SizedBox(width: 5),
                         Text(
                           comments.isEmpty
@@ -1796,7 +1796,7 @@ class _AnnouncementPageState extends State<AnnouncementPage> {
                               : 'View Comments (${comments.length})',
                           style: const TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF3AA876),
+                              color: Color(0xFF16AE4A),
                               fontWeight: FontWeight.w500),
                         ),
                       ],

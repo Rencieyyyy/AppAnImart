@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class TermsAndConditionPage extends StatelessWidget {
   const TermsAndConditionPage({super.key});
 
-  static const Color mint = Color(0xFF91E6C1);
+  static const Color mint = Color(0xFFA7F3D0);
   static const Color mintDark = Color(0xFF1F7A5D);
   static const Color dark = Color(0xFF1F2937);
   static const Color soft = Color(0xFFF5FAF7);

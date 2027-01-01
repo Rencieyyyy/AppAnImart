@@ -106,7 +106,7 @@ Future<PhCity?> showCityPicker(BuildContext context,
                               selected
                                   ? Icons.location_on
                                   : Icons.location_on_outlined,
-                              color: const Color(0xFF6DBF99),
+                              color: const Color(0xFF0B5E3B),
                               size: 22,
                             ),
                             title: Text(city.name,
@@ -120,7 +120,7 @@ Future<PhCity?> showCityPicker(BuildContext context,
                                     fontSize: 12, color: Colors.black45)),
                             trailing: selected
                                 ? const Icon(Icons.check_circle,
-                                    color: Color(0xFF6DBF99), size: 20)
+                                    color: Color(0xFF0B5E3B), size: 20)
                                 : null,
                             onTap: () => Navigator.pop(ctx, city),
                           );

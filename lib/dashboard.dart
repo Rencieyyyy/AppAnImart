@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'seller.dart';
 import 'seller_analytics.dart';
 import 'buyer.dart';
+import 'my_offers_page.dart';
 import 'announcement_page.dart';
 import 'profile.dart';
 import 'product_detail.dart';
@@ -162,8 +163,6 @@ class _DashboardPageState extends State<DashboardPage> {
             );
         if (entitlements.hasFullAnalytics && paidFullAnalytics) {
           showAnalyticsSnapshot(context);
-        } else if (!entitlements.isActive) {
-          _showPlanDialog();
         }
       });
     }
@@ -507,7 +506,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                       child: const Icon(
                         Icons.workspace_premium,
-                        color: Color(0xFF1D9E75),
+                        color: Color(0xFF0B5E3B),
                         size: 26,
                       ),
                     ),
@@ -549,12 +548,12 @@ class _DashboardPageState extends State<DashboardPage> {
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
                               color: isSelected
-                                  ? const Color(0xFF6DBF99)
+                                  ? const Color(0xFF0B5E3B)
                                   : Colors.grey.shade200,
                               width: isSelected ? 2 : 1,
                             ),
                             color: isSelected
-                                ? const Color(0xFFE8F8F1)
+                                ? const Color(0xFFA7F3D0)
                                 : Colors.white,
                           ),
                           child: Row(
@@ -565,7 +564,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                     : plan.id == 'premium'
                                     ? Icons.star_outline
                                     : Icons.workspace_premium,
-                                color: const Color(0xFF6DBF99),
+                                color: const Color(0xFF0B5E3B),
                                 size: 20,
                               ),
                               const SizedBox(width: 10),
@@ -643,7 +642,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                       style: const TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w600,
-                                        color: Color(0xFF1D9E75),
+                                        color: Color(0xFF0B5E3B),
                                       ),
                                     ),
                                   ],
@@ -656,7 +655,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                   style: const TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
-                                    color: Color(0xFF1D9E75),
+                                    color: Color(0xFF0B5E3B),
                                   ),
                                 ),
                             ],
@@ -674,7 +673,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       child: ElevatedButton(
                         onPressed: submit,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF6DBF99),
+                          backgroundColor: const Color(0xFF0B5E3B),
                           foregroundColor: Colors.white,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
@@ -886,12 +885,12 @@ class _DashboardPageState extends State<DashboardPage> {
                             width: 42,
                             height: 42,
                             decoration: const BoxDecoration(
-                              color: Color(0xFFE8F7F1),
+                              color: Color(0xFFA7F3D0),
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
                               Icons.favorite,
-                              color: Color(0xFF6DBF99),
+                              color: Color(0xFF0B5E3B),
                               size: 20,
                             ),
                           ),
@@ -940,7 +939,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       child: loadingFavs
                           ? const Center(
                               child: CircularProgressIndicator(
-                                color: Color(0xFF6DBF99),
+                                color: Color(0xFF0B5E3B),
                               ),
                             )
                           : favs.isEmpty
@@ -957,7 +956,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                     ),
                                     child: const Icon(
                                       Icons.favorite_border,
-                                      color: Color(0xFF6DBF99),
+                                      color: Color(0xFF0B5E3B),
                                       size: 40,
                                     ),
                                   ),
@@ -1062,7 +1061,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                               Text(
                                                 item.priceText,
                                                 style: const TextStyle(
-                                                  color: Color(0xFF6DBF99),
+                                                  color: Color(0xFF0B5E3B),
                                                   fontWeight: FontWeight.bold,
                                                   fontSize: 14,
                                                 ),
@@ -1106,12 +1105,12 @@ class _DashboardPageState extends State<DashboardPage> {
                                             width: 36,
                                             height: 36,
                                             decoration: const BoxDecoration(
-                                              color: Color(0xFFE8F7F1),
+                                              color: Color(0xFFA7F3D0),
                                               shape: BoxShape.circle,
                                             ),
                                             child: const Icon(
                                               Icons.favorite,
-                                              color: Color(0xFF6DBF99),
+                                              color: Color(0xFF0B5E3B),
                                               size: 18,
                                             ),
                                           ),
@@ -1230,7 +1229,7 @@ class _DashboardPageState extends State<DashboardPage> {
                           ),
                           decoration: BoxDecoration(
                             color: sel
-                                ? const Color(0xFF6DBF99)
+                                ? const Color(0xFF0B5E3B)
                                 : const Color(0xFFF2F2F2),
                             borderRadius: BorderRadius.circular(20),
                           ),
@@ -1271,7 +1270,7 @@ class _DashboardPageState extends State<DashboardPage> {
                           ),
                           decoration: BoxDecoration(
                             color: sel
-                                ? const Color(0xFF6DBF99)
+                                ? const Color(0xFF0B5E3B)
                                 : const Color(0xFFF2F2F2),
                             borderRadius: BorderRadius.circular(20),
                           ),
@@ -1310,7 +1309,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         Navigator.pop(ctx);
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF6DBF99),
+                        backgroundColor: const Color(0xFF0B5E3B),
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
@@ -1361,15 +1360,15 @@ class _DashboardPageState extends State<DashboardPage> {
                       height: 36,
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? const Color(0xFF6DBF99)
-                            : const Color(0xFFD6F0E4),
+                            ? const Color(0xFF0B5E3B)
+                            : const Color(0xFFA7F3D0),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: livestockCategoryIcon(
                         cat,
                         color: isSelected
                             ? Colors.white
-                            : const Color(0xFF6DBF99),
+                            : const Color(0xFF0B5E3B),
                         size: 18,
                       ),
                     ),
@@ -1380,7 +1379,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             ? FontWeight.bold
                             : FontWeight.normal,
                         color: isSelected
-                            ? const Color(0xFF6DBF99)
+                            ? const Color(0xFF0B5E3B)
                             : Colors.black87,
                       ),
                     ),
@@ -1408,15 +1407,15 @@ class _DashboardPageState extends State<DashboardPage> {
                       height: 36,
                       decoration: BoxDecoration(
                         color: _showAllCategories
-                            ? const Color(0xFF6DBF99)
-                            : const Color(0xFFD6F0E4),
+                            ? const Color(0xFF0B5E3B)
+                            : const Color(0xFFA7F3D0),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Icon(
                         Icons.grid_view,
                         color: _showAllCategories
                             ? Colors.white
-                            : const Color(0xFF6DBF99),
+                            : const Color(0xFF0B5E3B),
                         size: 18,
                       ),
                     ),
@@ -1427,7 +1426,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             ? FontWeight.bold
                             : FontWeight.normal,
                         color: _showAllCategories
-                            ? const Color(0xFF6DBF99)
+                            ? const Color(0xFF0B5E3B)
                             : Colors.black87,
                       ),
                     ),
@@ -1451,7 +1450,7 @@ class _DashboardPageState extends State<DashboardPage> {
             onPressed: () => Navigator.pop(ctx),
             child: const Text(
               'Close',
-              style: TextStyle(color: Color(0xFF6DBF99)),
+              style: TextStyle(color: Color(0xFF0B5E3B)),
             ),
           ),
         ],
@@ -1483,7 +1482,7 @@ class _DashboardPageState extends State<DashboardPage> {
           children: [
             Expanded(
               child: RefreshIndicator(
-                color: const Color(0xFF6DBF99),
+                color: const Color(0xFF0B5E3B),
                 onRefresh: _refreshAll,
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -1525,6 +1524,32 @@ class _DashboardPageState extends State<DashboardPage> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               GestureDetector(
+                                onTap: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const BuyerPage(),
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.shopping_cart_outlined,
+                                  color: Colors.black54,
+                                ),
+                              ),
+                              const SizedBox(width: 18),
+                              GestureDetector(
+                                onTap: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const MyOffersPage(),
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.pan_tool_outlined,
+                                  color: Colors.black54,
+                                ),
+                              ),
+                              const SizedBox(width: 18),
+                              GestureDetector(
                                 onTap: _openChats,
                                 child: Stack(
                                   clipBehavior: Clip.none,
@@ -1535,7 +1560,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                           : Icons.chat_bubble,
                                       color: _unreadChats == 0
                                           ? Colors.black54
-                                          : const Color(0xFF6DBF99),
+                                          : const Color(0xFF0B5E3B),
                                     ),
                                     if (_unreadChats > 0)
                                       Positioned(
@@ -1550,7 +1575,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                             horizontal: 3,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFF6DBF99),
+                                            color: const Color(0xFF0B5E3B),
                                             borderRadius: BorderRadius.circular(
                                               7,
                                             ),
@@ -1560,46 +1585,6 @@ class _DashboardPageState extends State<DashboardPage> {
                                               _unreadChats > 9
                                                   ? '9+'
                                                   : '$_unreadChats',
-                                              style: const TextStyle(
-                                                fontSize: 8,
-                                                color: Colors.white,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 18),
-                              GestureDetector(
-                                onTap: _showFavourites,
-                                child: Stack(
-                                  clipBehavior: Clip.none,
-                                  children: [
-                                    Icon(
-                                      _favourites.isEmpty
-                                          ? Icons.favorite_border
-                                          : Icons.favorite,
-                                      color: _favourites.isEmpty
-                                          ? Colors.black54
-                                          : const Color(0xFF6DBF99),
-                                    ),
-                                    if (_favourites.isNotEmpty)
-                                      Positioned(
-                                        top: -4,
-                                        right: -4,
-                                        child: Container(
-                                          width: 14,
-                                          height: 14,
-                                          decoration: const BoxDecoration(
-                                            color: Color(0xFF6DBF99),
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: Center(
-                                            child: Text(
-                                              '${_favourites.length}',
                                               style: const TextStyle(
                                                 fontSize: 8,
                                                 color: Colors.white,
@@ -1679,7 +1664,7 @@ class _DashboardPageState extends State<DashboardPage> {
                               width: 44,
                               decoration: BoxDecoration(
                                 color: _filterSortBy != 'Default'
-                                    ? const Color(0xFF6DBF99)
+                                    ? const Color(0xFF0B5E3B)
                                     : const Color(0xFFF2F2F2),
                                 borderRadius: BorderRadius.circular(22),
                               ),
@@ -1736,7 +1721,7 @@ class _DashboardPageState extends State<DashboardPage> {
                           vertical: 20,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF6DBF99),
+                          color: const Color(0xFF0B5E3B),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Column(
@@ -1791,7 +1776,7 @@ class _DashboardPageState extends State<DashboardPage> {
                               'See All',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Color(0xFF6DBF99),
+                                color: Color(0xFF0B5E3B),
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -1817,7 +1802,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                 ),
                                 decoration: BoxDecoration(
                                   color: _showAllCategories
-                                      ? const Color(0xFF6DBF99)
+                                      ? const Color(0xFF0B5E3B)
                                       : const Color(0xFFF2F2F2),
                                   borderRadius: BorderRadius.circular(20),
                                 ),
@@ -1852,7 +1837,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: isSelected
-                                        ? const Color(0xFF6DBF99)
+                                        ? const Color(0xFF0B5E3B)
                                         : const Color(0xFFF2F2F2),
                                     borderRadius: BorderRadius.circular(20),
                                   ),
@@ -1883,7 +1868,7 @@ class _DashboardPageState extends State<DashboardPage> {
                               padding: EdgeInsets.symmetric(vertical: 60),
                               child: Center(
                                 child: CircularProgressIndicator(
-                                  color: Color(0xFF6DBF99),
+                                  color: Color(0xFF0B5E3B),
                                 ),
                               ),
                             )
@@ -1943,10 +1928,10 @@ class _DashboardPageState extends State<DashboardPage> {
                                           : _loadMoreItems,
                                       style: OutlinedButton.styleFrom(
                                         foregroundColor: const Color(
-                                          0xFF1D9E75,
+                                          0xFF0B5E3B,
                                         ),
                                         side: const BorderSide(
-                                          color: Color(0xFF6DBF99),
+                                          color: Color(0xFF0B5E3B),
                                         ),
                                         shape: RoundedRectangleBorder(
                                           borderRadius: BorderRadius.circular(
@@ -1960,7 +1945,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                               height: 16,
                                               child: CircularProgressIndicator(
                                                 strokeWidth: 2,
-                                                color: Color(0xFF6DBF99),
+                                                color: Color(0xFF0B5E3B),
                                               ),
                                             )
                                           : const Icon(
@@ -1983,7 +1968,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                     children: [
                                       Icon(
                                         Icons.storefront_outlined,
-                                        color: Color(0xFF6DBF99),
+                                        color: Color(0xFF0B5E3B),
                                         size: 18,
                                       ),
                                       SizedBox(width: 6),
@@ -2065,7 +2050,7 @@ class _DashboardPageState extends State<DashboardPage> {
         label,
         style: const TextStyle(fontSize: 11, color: Colors.white),
       ),
-      backgroundColor: const Color(0xFF6DBF99),
+      backgroundColor: const Color(0xFF0B5E3B),
       deleteIcon: const Icon(Icons.close, size: 14, color: Colors.white),
       onDeleted: onRemove,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -2075,7 +2060,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _cardImage(String path) {
     Widget placeholder() => Container(
-      color: const Color(0xFFD6F0E4),
+      color: const Color(0xFFA7F3D0),
       child: const Icon(
         Icons.image_not_supported_outlined,
         color: Colors.white54,
@@ -2145,7 +2130,7 @@ class _DashboardPageState extends State<DashboardPage> {
       if (path.isEmpty) {
         return Container(
           color: const Color(0xFFEAF8F0),
-          child: const Icon(Icons.pets, color: Color(0xFF1D9E75)),
+          child: const Icon(Icons.pets, color: Color(0xFF0B5E3B)),
         );
       }
       final isNetwork =
@@ -2158,7 +2143,7 @@ class _DashboardPageState extends State<DashboardPage> {
             color: const Color(0xFFEAF8F0),
             child: const Icon(
               Icons.broken_image_outlined,
-              color: Color(0xFF1D9E75),
+              color: Color(0xFF0B5E3B),
             ),
           ),
         );
@@ -2170,7 +2155,7 @@ class _DashboardPageState extends State<DashboardPage> {
           color: const Color(0xFFEAF8F0),
           child: const Icon(
             Icons.image_not_supported_outlined,
-            color: Color(0xFF1D9E75),
+            color: Color(0xFF0B5E3B),
           ),
         ),
       );
@@ -2184,14 +2169,14 @@ class _DashboardPageState extends State<DashboardPage> {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF1D9E75), Color(0xFF6DBF99)],
+              colors: [Color(0xFF0B5E3B), Color(0xFF0B5E3B)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(18),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF1D9E75).withOpacity(0.18),
+                color: const Color(0xFF0B5E3B).withOpacity(0.18),
                 blurRadius: 14,
                 offset: const Offset(0, 6),
               ),
@@ -2304,7 +2289,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                       style: const TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
-                                        color: Color(0xFF1D9E75),
+                                        color: Color(0xFF0B5E3B),
                                       ),
                                     ),
                                     const SizedBox(height: 2),
@@ -2339,7 +2324,6 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _buildCategoryCard(LivestockItem item) {
-    final isFav = _favourites.contains(item.id);
     final isUnavailable = item.status == 'sold' || item.status == 'reserved';
     // The winning buyer keeps full access to the listing reserved for them.
     final reservedForMe =
@@ -2457,29 +2441,6 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
               ),
             ),
-            // Owners don't get a fav button on their own listings;
-            // sold/reserved listings can't be favourited either.
-            if (!_isMine(item) && !isUnavailable)
-              Positioned(
-                top: 8,
-                right: 8,
-                child: GestureDetector(
-                  onTap: () => _toggleFavorite(item.id),
-                  child: Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.85),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      isFav ? Icons.favorite : Icons.favorite_border,
-                      color: isFav ? const Color(0xFF6DBF99) : Colors.black45,
-                      size: 16,
-                    ),
-                  ),
-                ),
-              ),
           ],
         ),
       ),

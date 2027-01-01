@@ -12,6 +12,7 @@ import 'payment_sheet.dart';
 import 'product_detail.dart' show ProductDetailPage, SellerProfilePage;
 import 'services/chat_service.dart';
 import 'services/marketplace_service.dart';
+import 'supabase_config.dart';
 import 'widgets/top_message.dart';
 
 /// A live 1:1 conversation between the signed-in user and one other user.
@@ -47,7 +48,7 @@ class ChatThreadPage extends StatefulWidget {
 }
 
 class _ChatThreadPageState extends State<ChatThreadPage> {
-  static const Color _brand = Color(0xFF3AA876);
+  static const Color _brand = Color(0xFF16AE4A);
 
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
@@ -281,7 +282,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     String label, {
     bool danger = false,
   }) {
-    final color = danger ? const Color(0xFFE53935) : const Color(0xFF1A2E22);
+    final color = danger ? const Color(0xFFE53935) : const Color(0xFF1F2937);
     return PopupMenuItem<String>(
       value: value,
       height: 44,
@@ -714,7 +715,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0.5,
-        foregroundColor: const Color(0xFF1A2E22),
+        foregroundColor: const Color(0xFF1F2937),
         titleSpacing: 0,
         title: Row(
           children: [
@@ -896,15 +897,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                     _bubbleImage(imagePath),
                     if (body.trim().isNotEmpty) const SizedBox(height: 8),
                   ],
-                  if (body.trim().isNotEmpty)
-                    Text(
-                      body,
-                      style: TextStyle(
-                        fontSize: 14,
-                        height: 1.35,
-                        color: mine ? Colors.white : const Color(0xFF1A2E22),
-                      ),
-                    ),
+                  if (body.trim().isNotEmpty) _messageBody(body, mine),
                   const SizedBox(height: 4),
                   Text(
                     time,
@@ -918,6 +911,72 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Shows message text, turning payment "QR:" links into pictures.
+  Widget _messageBody(String body, bool mine) {
+    final style = TextStyle(
+      fontSize: 14,
+      height: 1.35,
+      color: mine ? Colors.white : const Color(0xFF1F2937),
+    );
+    // Only QR images from your own payment bucket are displayed.
+    const qrPrefix =
+        'QR: ${SupabaseConfig.url}/storage/v1/object/public/user-payment-qr/';
+
+    final parts = <Widget>[];
+    final text = <String>[];
+    void addText() {
+      final t = text.join('\n').trim();
+      if (t.isNotEmpty) parts.add(Text(t, style: style));
+      text.clear();
+    }
+
+    for (final line in body.split('\n')) {
+      if (line.startsWith(qrPrefix)) {
+        addText();
+        parts.add(_qrImage(line.substring(4).trim()));
+      } else {
+        text.add(line);
+      }
+    }
+    addText();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: parts,
+    );
+  }
+
+  Widget _qrImage(String url) {
+    return GestureDetector(
+      onTap: () => showDialog(
+        context: context,
+        builder: (_) => Dialog(
+          backgroundColor: Colors.white,
+          child: InteractiveViewer(child: Image.network(url)),
+        ),
+      ),
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Image.network(
+          url,
+          width: 200,
+          height: 200,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => const SizedBox(
+            width: 200,
+            height: 60,
+            child: Center(child: Text('Could not load QR')),
+          ),
+        ),
       ),
     );
   }
@@ -1062,12 +1121,12 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               onPressed: disabled || _sending
                   ? null
                   : () => PaymentSheet.show(
-                        context,
-                        otherUserId: widget.otherUserId,
-                        otherName: widget.otherName,
-                        onSend: (text) =>
-                            ChatService.sendMessage(_conversationId!, body: text),
-                      ),
+                      context,
+                      otherUserId: widget.otherUserId,
+                      otherName: widget.otherName,
+                      onSend: (text) =>
+                          ChatService.sendMessage(_conversationId!, body: text),
+                    ),
             ),
             const SizedBox(width: 2),
             GestureDetector(

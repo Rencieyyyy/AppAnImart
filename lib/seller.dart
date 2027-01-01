@@ -49,6 +49,7 @@ class _SellerPageState extends State<SellerPage> {
   String? _selectedCategory;
   String? _selectedSubcategory;
   String? _selectedCondition;
+  String _sellingMethod = 'Walk-in';
   String _weightUnit = 'kg'; // 'g', 'kg' or 'lbs'
 
   /// Location for the listing being created. Defaults to the user's profile
@@ -140,12 +141,13 @@ class _SellerPageState extends State<SellerPage> {
     _selectedCategory = null;
     _selectedSubcategory = null;
     _selectedCondition = null;
+    _sellingMethod = 'Walk-in';
     _pickedImages.clear();
     _openDraftId = null;
   }
 
   Future<_LeaveChoice> _askLeaveChoice() async {
-    const green = Color(0xFF6DBF99);
+    const green = Color(0xFF0B5E3B);
     final choice = await showDialog<_LeaveChoice>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -261,7 +263,7 @@ class _SellerPageState extends State<SellerPage> {
         context,
         'Saved for later. You\'ll find it under "Saved".',
         isError: false,
-        backgroundColor: const Color(0xFF6DBF99),
+        backgroundColor: const Color(0xFF0B5E3B),
       );
     }
     return true;
@@ -533,12 +535,12 @@ class _SellerPageState extends State<SellerPage> {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFD6F0E4),
+                      color: const Color(0xFFA7F3D0),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(
                       Icons.camera_alt_outlined,
-                      color: Color(0xFF6DBF99),
+                      color: Color(0xFF0B5E3B),
                     ),
                   ),
                   title: const Text(
@@ -560,12 +562,12 @@ class _SellerPageState extends State<SellerPage> {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFD6F0E4),
+                      color: const Color(0xFFA7F3D0),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(
                       Icons.photo_library_outlined,
-                      color: Color(0xFF6DBF99),
+                      color: Color(0xFF0B5E3B),
                     ),
                   ),
                   title: const Text(
@@ -736,6 +738,7 @@ class _SellerPageState extends State<SellerPage> {
         'category': _selectedCategory,
         'subcategory': _selectedSubcategory,
         'condition': _selectedCondition,
+        'selling_method': _sellingMethod,
         'description': description,
         'breed': _requiresAnimalDetails ? breed : '',
         'age': _requiresAnimalDetails ? age : '',
@@ -785,7 +788,7 @@ class _SellerPageState extends State<SellerPage> {
       context,
       'Listing published successfully!',
       isError: false,
-      backgroundColor: const Color(0xFF6DBF99),
+      backgroundColor: const Color(0xFF0B5E3B),
     );
   }
 
@@ -869,7 +872,7 @@ class _SellerPageState extends State<SellerPage> {
                 right: 16,
               ),
               decoration: const BoxDecoration(
-                color: Color(0xFF6DBF99),
+                color: Color(0xFF0B5E3B),
                 borderRadius: BorderRadius.only(
                   bottomLeft: Radius.circular(24),
                   bottomRight: Radius.circular(24),
@@ -994,7 +997,7 @@ class _SellerPageState extends State<SellerPage> {
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? const Color(0xFF6DBF99) : Colors.white,
+            color: isSelected ? const Color(0xFF0B5E3B) : Colors.white,
             fontWeight: FontWeight.w600,
             fontSize: 13,
           ),
@@ -1006,13 +1009,13 @@ class _SellerPageState extends State<SellerPage> {
   Widget _buildMyListings() {
     if (_loadingListings) {
       return const Center(
-        child: CircularProgressIndicator(color: Color(0xFF6DBF99)),
+        child: CircularProgressIndicator(color: Color(0xFF0B5E3B)),
       );
     }
 
     if (_myListings.isEmpty) {
       return RefreshIndicator(
-        color: const Color(0xFF6DBF99),
+        color: const Color(0xFF0B5E3B),
         onRefresh: _loadMyListings,
         child: ListView(
           children: const [
@@ -1085,7 +1088,7 @@ class _SellerPageState extends State<SellerPage> {
                 child: Container(
                   decoration: BoxDecoration(
                     border: Border.all(
-                      color: const Color(0xFF6DBF99),
+                      color: const Color(0xFF0B5E3B),
                       width: 1.5,
                     ),
                     borderRadius: BorderRadius.circular(12),
@@ -1137,7 +1140,7 @@ class _SellerPageState extends State<SellerPage> {
                                 Text(
                                   item['price']!,
                                   style: const TextStyle(
-                                    color: Color(0xFF6DBF99),
+                                    color: Color(0xFF0B5E3B),
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -1168,7 +1171,7 @@ class _SellerPageState extends State<SellerPage> {
   Widget _buildSaved() {
     if (_loadingDrafts) {
       return const Center(
-        child: CircularProgressIndicator(color: Color(0xFF6DBF99)),
+        child: CircularProgressIndicator(color: Color(0xFF0B5E3B)),
       );
     }
 
@@ -1210,7 +1213,7 @@ class _SellerPageState extends State<SellerPage> {
   }
 
   Widget _buildDraftCard(ListingDraft draft) {
-    const green = Color(0xFF6DBF99);
+    const green = Color(0xFF0B5E3B);
     final details = [
       if (draft.subcategory != null)
         draft.subcategory!
@@ -1334,7 +1337,7 @@ class _SellerPageState extends State<SellerPage> {
 
   Widget _imagePlaceholder() {
     return Container(
-      color: const Color(0xFFD6F0E4),
+      color: const Color(0xFFA7F3D0),
       child: const Icon(
         Icons.image_not_supported_outlined,
         color: Colors.white54,
@@ -1349,6 +1352,29 @@ class _SellerPageState extends State<SellerPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF7E0),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFF2C94C)),
+            ),
+            child: const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline, color: Color(0xFFB7791F), size: 20),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Notice: A 20% downpayment is required from the buyer to reserve a listing.',
+                    style: TextStyle(fontSize: 12.5, color: Colors.black87),
+                  ),
+                ),
+              ],
+            ),
+          ),
           if (_pickedImages.isEmpty)
             GestureDetector(
               onTap: _showPhotoSourceSheet,
@@ -1397,18 +1423,18 @@ class _SellerPageState extends State<SellerPage> {
                             margin: const EdgeInsets.only(left: 8),
                             decoration: BoxDecoration(
                               border: Border.all(
-                                color: const Color(0xFF6DBF99),
+                                color: const Color(0xFF0B5E3B),
                                 width: 1.5,
                               ),
                               borderRadius: BorderRadius.circular(10),
-                              color: const Color(0xFFD6F0E4),
+                              color: const Color(0xFFA7F3D0),
                             ),
                             child: const Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(
                                   Icons.add_photo_alternate_outlined,
-                                  color: Color(0xFF6DBF99),
+                                  color: Color(0xFF0B5E3B),
                                   size: 28,
                                 ),
                                 SizedBox(height: 4),
@@ -1416,7 +1442,7 @@ class _SellerPageState extends State<SellerPage> {
                                   'Add more',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    color: Color(0xFF6DBF99),
+                                    color: Color(0xFF0B5E3B),
                                   ),
                                 ),
                               ],
@@ -1432,7 +1458,7 @@ class _SellerPageState extends State<SellerPage> {
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: const Color(0xFF6DBF99),
+                                color: const Color(0xFF0B5E3B),
                                 width: 1.5,
                               ),
                             ),
@@ -1527,6 +1553,18 @@ class _SellerPageState extends State<SellerPage> {
             onChanged: (val) => setState(() => _selectedCondition = val),
           ),
           const SizedBox(height: 12),
+          _buildDropdown(
+            hint: 'Selling method',
+            value: _sellingMethod,
+            items: const [
+              'Walk-in',
+              'Meet-up',
+              'Delivery',
+              'Walk-in or Meet-up',
+            ],
+            onChanged: (val) => setState(() => _sellingMethod = val!),
+          ),
+          const SizedBox(height: 12),
           if (_requiresAnimalDetails) ...[
             _buildInputField(controller: _breedController, hint: 'Breed'),
             const SizedBox(height: 12),
@@ -1602,14 +1640,14 @@ class _SellerPageState extends State<SellerPage> {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF6DBF99),
+                    color: Color(0xFF0B5E3B),
                   ),
                 ),
                 GestureDetector(
                   onTap: _pickListingLocation,
                   child: const Text(
                     'Edit',
-                    style: TextStyle(fontSize: 13, color: Color(0xFF6DBF99)),
+                    style: TextStyle(fontSize: 13, color: Color(0xFF0B5E3B)),
                   ),
                 ),
               ],
@@ -1631,7 +1669,7 @@ class _SellerPageState extends State<SellerPage> {
             child: ElevatedButton(
               onPressed: _uploading ? null : _publishListing,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF6DBF99),
+                backgroundColor: const Color(0xFF0B5E3B),
                 foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(30),
