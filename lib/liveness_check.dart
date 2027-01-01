@@ -583,7 +583,7 @@ class _LivenessCheckPageState extends State<LivenessCheckPage> {
                         ? 0.0
                         : (_holdFrames / _framesToConfirm).clamp(0.0, 1.0)),
                 backgroundColor: Colors.white24,
-                color: const Color(0xFF91E6C1),
+                color: const Color(0xFFA7F3D0),
                 minHeight: 6,
               ),
             ),
@@ -725,7 +725,7 @@ class _LivenessCheckPageState extends State<LivenessCheckPage> {
                     child: ElevatedButton(
                       onPressed: _confirmAndFinish,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF91E6C1),
+                        backgroundColor: const Color(0xFFA7F3D0),
                         foregroundColor: const Color(0xFF1F2937),
                         padding: const EdgeInsets.symmetric(vertical: 15),
                         shape: RoundedRectangleBorder(
@@ -756,7 +756,7 @@ class _LivenessCheckPageState extends State<LivenessCheckPage> {
       height: 10,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: isDone || isActive ? const Color(0xFF91E6C1) : Colors.white24,
+        color: isDone || isActive ? const Color(0xFFA7F3D0) : Colors.white24,
       ),
     );
   }

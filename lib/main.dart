@@ -57,7 +57,34 @@ class AniMartApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       navigatorKey: appNavigatorKey,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6DBF99)),
+        fontFamily: 'Poppins',
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0B5E3B))
+            .copyWith(
+              primary: const Color(0xFF0B5E3B),
+              secondary: const Color(0xFF16AE4A),
+              primaryContainer: const Color(0xFFA7F3D0),
+              secondaryContainer: const Color(0xFFFBBF24),
+              surface: Colors.white,
+              onSurface: const Color(0xFF1F2937),
+            ),
+        scaffoldBackgroundColor: const Color(0xFFFB8F24),
+        textTheme: const TextTheme(
+          displayLarge: TextStyle(fontWeight: FontWeight.w700),
+          displayMedium: TextStyle(fontWeight: FontWeight.w700),
+          displaySmall: TextStyle(fontWeight: FontWeight.w700),
+          headlineLarge: TextStyle(fontWeight: FontWeight.w700),
+          headlineMedium: TextStyle(fontWeight: FontWeight.w700),
+          headlineSmall: TextStyle(fontWeight: FontWeight.w700),
+          titleLarge: TextStyle(fontWeight: FontWeight.w600),
+          titleMedium: TextStyle(fontWeight: FontWeight.w600),
+          titleSmall: TextStyle(fontWeight: FontWeight.w600),
+          bodyLarge: TextStyle(fontWeight: FontWeight.w400),
+          bodyMedium: TextStyle(fontWeight: FontWeight.w400),
+          bodySmall: TextStyle(fontWeight: FontWeight.w400),
+          labelLarge: TextStyle(fontWeight: FontWeight.w500),
+          labelMedium: TextStyle(fontWeight: FontWeight.w500),
+          labelSmall: TextStyle(fontWeight: FontWeight.w500),
+        ),
         useMaterial3: true,
       ),
       home: loggedIn ? const DashboardPage() : const WelcomeScreen(),
@@ -68,7 +95,7 @@ class AniMartApp extends StatelessWidget {
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
-  static const Color mint = Color(0xFF91E6C1);
+  static const Color mint = Color(0xFFA7F3D0);
   static const Color dark = Color(0xFF1F2937);
   static const Color white = Colors.white;
 
@@ -110,8 +137,11 @@ class WelcomeScreen extends StatelessWidget {
                         height: 130,
                         fit: BoxFit.contain,
                         errorBuilder: (context, error, stackTrace) {
-                          return const Icon(Icons.broken_image,
-                              size: 50, color: Colors.grey);
+                          return const Icon(
+                            Icons.broken_image,
+                            size: 50,
+                            color: Colors.grey,
+                          );
                         },
                       ),
                     ),

@@ -363,7 +363,6 @@ class _ProfilePageState extends State<ProfilePage> {
   /// label shown under their name.
   bool get _hasListings => _myListings.isNotEmpty;
 
-
   /// Verified seller badge: Essential, Pro, and Elite (active/approved only).
   bool get _isVerifiedSeller => _isSeller && _planEntitlements.verifiedBadge;
 
@@ -420,7 +419,7 @@ class _ProfilePageState extends State<ProfilePage> {
           'Log Out',
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: Color(0xFF1A2E22),
+            color: Color(0xFF1F2937),
           ),
         ),
         content: const Text(
@@ -491,7 +490,7 @@ class _ProfilePageState extends State<ProfilePage> {
             children: [
               const Text(
                 'This permanently deletes your account — your profile, '
-                'listings, offers, deals, reviews and favorites. This cannot '
+                'listings, offers, deals and reviews. This cannot '
                 'be undone.\n\nType DELETE to confirm.',
                 style: TextStyle(fontSize: 13, color: Color(0xFF6B8578)),
               ),
@@ -617,7 +616,7 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
     );
     if (saved == true && mounted) {
-      _showMessage('Profile updated successfully!', const Color(0xFF3AA876));
+      _showMessage('Profile updated successfully!', const Color(0xFF16AE4A));
     }
   }
 
@@ -809,12 +808,12 @@ class _ProfilePageState extends State<ProfilePage> {
     return TextField(
       controller: ctrl,
       keyboardType: type,
-      style: const TextStyle(fontSize: 14, color: Color(0xFF1A2E22)),
-      cursorColor: const Color(0xFF3AA876),
+      style: const TextStyle(fontSize: 14, color: Color(0xFF1F2937)),
+      cursorColor: const Color(0xFF16AE4A),
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: const TextStyle(color: Colors.black38, fontSize: 13),
-        prefixIcon: Icon(icon, size: 18, color: const Color(0xFF6DBF99)),
+        prefixIcon: Icon(icon, size: 18, color: const Color(0xFF0B5E3B)),
         filled: true,
         fillColor: const Color(0xFFF4FAF7),
         enabledBorder: OutlineInputBorder(
@@ -823,7 +822,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFF6DBF99), width: 1.5),
+          borderSide: const BorderSide(color: Color(0xFF0B5E3B), width: 1.5),
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -879,14 +878,14 @@ class _ProfilePageState extends State<ProfilePage> {
                 height: 66,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF3AA876), Color(0xFF2E8B63)],
+                    colors: [Color(0xFF16AE4A), Color(0xFF2E8B63)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF3AA876).withOpacity(0.32),
+                      color: const Color(0xFF16AE4A).withOpacity(0.32),
                       blurRadius: 18,
                       offset: const Offset(0, 8),
                     ),
@@ -904,7 +903,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 style: TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF1A2E22),
+                  color: Color(0xFF1F2937),
                 ),
               ),
               const SizedBox(height: 6),
@@ -923,7 +922,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   icon: Icons.phone_rounded,
                   title: 'Call Us',
                   subtitle: supportPhone,
-                  color: const Color(0xFF3AA876),
+                  color: const Color(0xFF16AE4A),
                   actionLabel: 'Copy',
                   onTap: () => _copyContact('Phone number', supportPhone),
                 ),
@@ -944,7 +943,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 icon: Icons.chat_bubble_outline_rounded,
                 title: 'Live Chat',
                 subtitle: 'Message our support team in the app',
-                color: const Color(0xFFFFB300),
+                color: const Color(0xFFFBBF24),
                 actionLabel: 'Open',
                 actionIcon: Icons.arrow_forward_rounded,
                 onTap: () async {
@@ -983,7 +982,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   child: const Text(
                     'Close',
                     style: TextStyle(
-                      color: Color(0xFF1A2E22),
+                      color: Color(0xFF1F2937),
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
                     ),
@@ -1054,7 +1053,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             style: const TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 14.5,
-                              color: Color(0xFF1A2E22),
+                              color: Color(0xFF1F2937),
                             ),
                           ),
                         ),
@@ -1066,7 +1065,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF3AA876).withOpacity(0.12),
+                              color: const Color(0xFF16AE4A).withOpacity(0.12),
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Row(
@@ -1079,7 +1078,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
-                                    color: Color(0xFF3AA876),
+                                    color: Color(0xFF16AE4A),
                                   ),
                                 ),
                               ],
@@ -1188,7 +1187,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF1A2E22),
+                    color: Color(0xFF1F2937),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -1210,7 +1209,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               ? Icons.star_rounded
                               : Icons.star_border_rounded,
                           size: 40,
-                          color: const Color(0xFFFFB300),
+                          color: const Color(0xFFFBBF24),
                         ),
                       ),
                     );
@@ -1230,7 +1229,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFFFFB300),
+                      color: Color(0xFFFBBF24),
                     ),
                   ),
                 ],
@@ -1271,7 +1270,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               Navigator.pop(ctx);
                               _showMessage(
                                 'Thanks for your rating! ⭐',
-                                const Color(0xFFFFB300),
+                                const Color(0xFFFBBF24),
                               );
                             } else {
                               setLocal(() => submitting = false);
@@ -1282,7 +1281,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             }
                           },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFFB300),
+                      backgroundColor: const Color(0xFFFBBF24),
                       foregroundColor: Colors.white,
                       disabledBackgroundColor: Colors.black12,
                       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -1393,12 +1392,12 @@ class _ProfilePageState extends State<ProfilePage> {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE8F8F1),
+                          color: const Color(0xFFA7F3D0),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: const Icon(
                           Icons.storefront_rounded,
-                          color: Color(0xFF3AA876),
+                          color: Color(0xFF16AE4A),
                           size: 24,
                         ),
                       ),
@@ -1411,7 +1410,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF1A2E22),
+                              color: Color(0xFF1F2937),
                             ),
                           ),
                           Text(
@@ -1432,7 +1431,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE8F8F1),
+                      color: const Color(0xFFA7F3D0),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: const Color(0xFFC2EDD9)),
                     ),
@@ -1444,7 +1443,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
-                            color: Color(0xFF1A2E22),
+                            color: Color(0xFF1F2937),
                           ),
                         ),
                         SizedBox(height: 8),
@@ -1472,7 +1471,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF1A2E22),
+                      color: Color(0xFF1F2937),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -1523,7 +1522,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFF1A2E22),
+                                  color: Color(0xFF1F2937),
                                 ),
                               ),
                               const SizedBox(height: 12),
@@ -1537,7 +1536,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                   trailing: selectedCategory == cat
                                       ? const Icon(
                                           Icons.check_circle_rounded,
-                                          color: Color(0xFF6DBF99),
+                                          color: Color(0xFF0B5E3B),
                                         )
                                       : null,
                                   onTap: () {
@@ -1565,7 +1564,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           const Icon(
                             Icons.category_outlined,
                             size: 18,
-                            color: Color(0xFF6DBF99),
+                            color: Color(0xFF0B5E3B),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -1632,7 +1631,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         } else {
                           _showMessage(
                             '🎉 You are now a Seller! Welcome aboard.',
-                            const Color(0xFF3AA876),
+                            const Color(0xFF16AE4A),
                           );
                         }
                       },
@@ -1642,7 +1641,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF3AA876),
+                        backgroundColor: const Color(0xFF16AE4A),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
@@ -1662,9 +1661,75 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   // ── Seller Dashboard (after becoming seller) ───────────────────────────────
+  Future<
+    ({int pending, int accepted, int meetUp, int completed, int cancelled})
+  >
+  _loadOrderCounts() async {
+    final offers = await MarketplaceService.fetchReceivedOffers();
+    final txs = await MarketplaceService.fetchTransactions(asSeller: true);
+
+    final reservedIds = {
+      for (final t in txs)
+        if (t.isReserved) t.offerId,
+    };
+    final accepted = offers.where((o) => reservedIds.contains(o.id)).toList();
+    final methods = {
+      for (final l in _myListings) '${l['id']}': '${l['selling_method']}',
+    };
+
+    return (
+      pending: offers.where((o) => o.status == 'pending').length,
+      accepted: accepted.length,
+      meetUp: accepted.where((o) => methods[o.listingId] != 'Delivery').length,
+      completed: txs.where((t) => t.status == 'completed').length,
+      cancelled: txs.where((t) => t.status == 'cancelled').length,
+    );
+  }
+
+  Widget _orderTile(
+    String value,
+    String label,
+    Color color,
+    VoidCallback onTap,
+  ) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 84,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: color.withOpacity(0.4)),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: color,
+                ),
+              ),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 11, color: Colors.black54),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _showSellerDashboard() {
     // Re-check for new offers so the "Offers" action's red dot is current.
     _refreshOffersBadge();
+    final orderCounts = _loadOrderCounts();
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1700,7 +1765,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF1A2E22),
+                        color: Color(0xFF1F2937),
                       ),
                     ),
                     GestureDetector(
@@ -1719,13 +1784,80 @@ class _ProfilePageState extends State<ProfilePage> {
                   controller: scrollCtrl,
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
                   children: [
+                    FutureBuilder(
+                      future: orderCounts,
+                      builder: (_, snap) {
+                        final c = snap.data;
+                        final empty = snap.hasError ? '–' : '…';
+                        void open() {
+                          Navigator.pop(ctx);
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const OffersPage(),
+                            ),
+                          );
+                        }
+
+                        Widget tile(int? count, String label, Color color) =>
+                            _orderTile(
+                              count == null ? empty : '$count',
+                              label,
+                              color,
+                              open,
+                            );
+
+                        return Column(
+                          children: [
+                            Row(
+                              children: [
+                                tile(
+                                  c?.pending,
+                                  'Pending',
+                                  const Color(0xFFB45309),
+                                ),
+                                const SizedBox(width: 10),
+                                tile(
+                                  c?.accepted,
+                                  'Accepted',
+                                  const Color(0xFF16AE4A),
+                                ),
+                                const SizedBox(width: 10),
+                                tile(
+                                  c?.meetUp,
+                                  'For walk-in / meet-up',
+                                  const Color(0xFF2196F3),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                tile(
+                                  c?.completed,
+                                  'Completed',
+                                  const Color(0xFF0B5E3B),
+                                ),
+                                const SizedBox(width: 10),
+                                tile(
+                                  c?.cancelled,
+                                  'Cancelled',
+                                  const Color(0xFFE53E3E),
+                                ),
+                              ],
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 16),
                     // Stats row
                     Row(
                       children: [
                         _dashStat(
                           '${_myListings.length}',
                           'Listings',
-                          const Color(0xFF3AA876),
+                          const Color(0xFF16AE4A),
                         ),
                         const SizedBox(width: 12),
                         _dashStat(
@@ -1734,7 +1866,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           const Color(0xFF2196F3),
                         ),
                         const SizedBox(width: 12),
-                        _dashStat('₱0', 'Earnings', const Color(0xFFFFB300)),
+                        _dashStat('₱0', 'Earnings', const Color(0xFFFBBF24)),
                       ],
                     ),
                     const SizedBox(height: 16),
@@ -1744,7 +1876,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF1A2E22),
+                        color: Color(0xFF1F2937),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -1752,7 +1884,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       Icons.add_circle_outline,
                       'Add New Listing',
                       'Post a new animal or product',
-                      const Color(0xFF3AA876),
+                      const Color(0xFF16AE4A),
                       onTap: () {
                         Navigator.pop(ctx);
                         _openSeller(initialTab: 1);
@@ -1815,7 +1947,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       Icons.reviews_outlined,
                       'My Reviews',
                       'See buyer feedback',
-                      const Color(0xFFFFB300),
+                      const Color(0xFFFBBF24),
                       onTap: () {
                         Navigator.pop(ctx);
                         _openMyReviews();
@@ -1899,12 +2031,12 @@ class _ProfilePageState extends State<ProfilePage> {
                         width: 44,
                         height: 44,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE8F8F1),
+                          color: const Color(0xFFA7F3D0),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: const Icon(
                           Icons.settings_outlined,
-                          color: Color(0xFF3AA876),
+                          color: Color(0xFF16AE4A),
                           size: 24,
                         ),
                       ),
@@ -1917,7 +2049,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF1A2E22),
+                              color: Color(0xFF1F2937),
                             ),
                           ),
                           Text(
@@ -1979,7 +2111,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFF1A2E22),
+                                  color: Color(0xFF1F2937),
                                 ),
                               ),
                               const SizedBox(height: 12),
@@ -1993,7 +2125,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                   trailing: selectedCategory == cat
                                       ? const Icon(
                                           Icons.check_circle_rounded,
-                                          color: Color(0xFF6DBF99),
+                                          color: Color(0xFF0B5E3B),
                                         )
                                       : null,
                                   onTap: () {
@@ -2021,7 +2153,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           const Icon(
                             Icons.category_outlined,
                             size: 18,
-                            color: Color(0xFF6DBF99),
+                            color: Color(0xFF0B5E3B),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -2053,7 +2185,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF3AA876),
+                      color: Color(0xFF16AE4A),
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -2158,7 +2290,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         } else {
                           _showMessage(
                             'Shop details updated.',
-                            const Color(0xFF3AA876),
+                            const Color(0xFF16AE4A),
                           );
                         }
                       },
@@ -2168,7 +2300,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF3AA876),
+                        backgroundColor: const Color(0xFF16AE4A),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
@@ -2346,14 +2478,9 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _showVerificationSheet() {
-    String? docType;
+    const docType = 'barangay_clearance';
     XFile? file;
     bool submitting = false;
-    const types = {
-      'barangay_clearance': 'Barangay Clearance',
-      'dti': 'DTI Registration',
-      'bir': 'BIR Certificate',
-    };
 
     showModalBottomSheet(
       context: context,
@@ -2392,12 +2519,12 @@ class _ProfilePageState extends State<ProfilePage> {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF1A2E22),
+                    color: Color(0xFF1F2937),
                   ),
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'Optional. Upload one valid document. Once our admin approves it, '
+                  'Optional. Upload your Barangay Clearance. Once our admin approves it, '
                   'you get the Premium Seller badge FREE for 6 months.',
                   style: TextStyle(
                     fontSize: 12.5,
@@ -2416,18 +2543,6 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                 ],
                 const SizedBox(height: 14),
-                ...types.entries.map(
-                  (e) => RadioListTile<String>(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    activeColor: const Color(0xFF3AA876),
-                    value: e.key,
-                    groupValue: docType,
-                    title: Text(e.value, style: const TextStyle(fontSize: 14)),
-                    onChanged: (v) => setLocal(() => docType = v),
-                  ),
-                ),
-                const SizedBox(height: 8),
                 InkWell(
                   onTap: submitting
                       ? null
@@ -2453,13 +2568,13 @@ class _ProfilePageState extends State<ProfilePage> {
                           file == null
                               ? Icons.upload_file_rounded
                               : Icons.check_circle_rounded,
-                          color: const Color(0xFF3AA876),
+                          color: const Color(0xFF16AE4A),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             file == null
-                                ? 'Attach a clear photo of the document'
+                                ? 'Attach a photo of your Barangay Clearance'
                                 : file!.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -2474,12 +2589,12 @@ class _ProfilePageState extends State<ProfilePage> {
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: (docType == null || file == null || submitting)
+                    onPressed: (file == null || submitting)
                         ? null
                         : () async {
                             setLocal(() => submitting = true);
                             final err = await _submitVerification(
-                              docType!,
+                              docType,
                               file!,
                             );
                             if (!ctx.mounted) return;
@@ -2491,11 +2606,11 @@ class _ProfilePageState extends State<ProfilePage> {
                             Navigator.pop(ctx);
                             _showMessage(
                               'Submitted! Admin will review your document.',
-                              const Color(0xFF3AA876),
+                              const Color(0xFF16AE4A),
                             );
                           },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF3AA876),
+                      backgroundColor: const Color(0xFF16AE4A),
                       foregroundColor: Colors.white,
                       disabledBackgroundColor: Colors.black12,
                       padding: const EdgeInsets.symmetric(vertical: 14),
@@ -2546,7 +2661,7 @@ class _ProfilePageState extends State<ProfilePage> {
         subtitle = _verifiedUntil != null
             ? 'Free until ${_fmtDate(_verifiedUntil!)}'
             : 'Your document was approved.';
-        color = const Color(0xFF3AA876);
+        color = const Color(0xFF16AE4A);
         icon = Icons.verified_rounded;
         break;
       case 'expired':
@@ -2563,7 +2678,7 @@ class _ProfilePageState extends State<ProfilePage> {
         break;
       default:
         title = 'Get Premium Seller badge (6 months free)';
-        subtitle = 'Upload Barangay Clearance, DTI or BIR';
+        subtitle = 'Upload your Barangay Clearance';
         color = const Color(0xFF7C3AED);
         icon = Icons.workspace_premium_rounded;
     }
@@ -2641,7 +2756,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 right: 16,
               ),
               decoration: const BoxDecoration(
-                color: Color(0xFF6DBF99),
+                color: Color(0xFF0B5E3B),
                 borderRadius: BorderRadius.only(
                   bottomLeft: Radius.circular(24),
                   bottomRight: Radius.circular(24),
@@ -2721,7 +2836,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFFB300),
+                                  color: const Color(0xFFFBBF24),
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
                                     color: Colors.white,
@@ -2816,8 +2931,8 @@ class _ProfilePageState extends State<ProfilePage> {
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: _isSeller
-                          ? [const Color(0xFF3AA876), const Color(0xFF6DBF99)]
-                          : [const Color(0xFF1A2E22), const Color(0xFF2D5A3D)],
+                          ? [const Color(0xFF16AE4A), const Color(0xFF0B5E3B)]
+                          : [const Color(0xFF1F2937), const Color(0xFF2D5A3D)],
                       begin: Alignment.centerLeft,
                       end: Alignment.centerRight,
                     ),
@@ -2878,12 +2993,6 @@ class _ProfilePageState extends State<ProfilePage> {
 
             const SizedBox(height: 16),
 
-            // ── Premium Plan Action (relocated just above Account Stats) ──
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _premiumSubscriptionButton(),
-            ),
-
             if (_isSeller) ...[
               const SizedBox(height: 16),
               Padding(
@@ -2902,7 +3011,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: const Color(0xFF6DBF99).withOpacity(0.2),
+                    color: const Color(0xFF0B5E3B).withOpacity(0.2),
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -2922,7 +3031,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF1A2E22),
+                          color: Color(0xFF1F2937),
                         ),
                       ),
                     ),
@@ -2964,7 +3073,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             _statItem(
                               '$_salesCount',
                               'Sales',
-                              valueColor: const Color(0xFF3AA876),
+                              valueColor: const Color(0xFF16AE4A),
                             ),
                             Container(
                               width: 1,
@@ -2996,7 +3105,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             children: [
                               const Icon(
                                 Icons.star_rounded,
-                                color: Color(0xFFFFB300),
+                                color: Color(0xFFFBBF24),
                                 size: 20,
                               ),
                               const SizedBox(width: 8),
@@ -3008,7 +3117,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                   style: const TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
-                                    color: Color(0xFF1A2E22),
+                                    color: Color(0xFF1F2937),
                                   ),
                                 ),
                               ),
@@ -3016,14 +3125,14 @@ class _ProfilePageState extends State<ProfilePage> {
                                 'My Reviews',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Color(0xFF3AA876),
+                                  color: Color(0xFF16AE4A),
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
                               const Icon(
                                 Icons.chevron_right,
                                 size: 18,
-                                color: Color(0xFF3AA876),
+                                color: Color(0xFF16AE4A),
                               ),
                             ],
                           ),
@@ -3046,7 +3155,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           children: [
                             Icon(
                               Icons.pan_tool_outlined,
-                              color: Color(0xFF6DBF99),
+                              color: Color(0xFF0B5E3B),
                               size: 20,
                             ),
                             SizedBox(width: 8),
@@ -3056,7 +3165,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF1A2E22),
+                                  color: Color(0xFF1F2937),
                                 ),
                               ),
                             ),
@@ -3064,14 +3173,14 @@ class _ProfilePageState extends State<ProfilePage> {
                               'My Offers',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Color(0xFF3AA876),
+                                color: Color(0xFF16AE4A),
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                             Icon(
                               Icons.chevron_right,
                               size: 18,
-                              color: Color(0xFF3AA876),
+                              color: Color(0xFF16AE4A),
                             ),
                           ],
                         ),
@@ -3105,7 +3214,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF1A2E22),
+                                  color: Color(0xFF1F2937),
                                 ),
                               ),
                             ),
@@ -3113,14 +3222,14 @@ class _ProfilePageState extends State<ProfilePage> {
                               'Blocked Sellers',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Color(0xFF3AA876),
+                                color: Color(0xFF16AE4A),
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                             Icon(
                               Icons.chevron_right,
                               size: 18,
-                              color: Color(0xFF3AA876),
+                              color: Color(0xFF16AE4A),
                             ),
                           ],
                         ),
@@ -3146,7 +3255,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: const Color(0xFF6DBF99).withOpacity(0.2),
+                    color: const Color(0xFF0B5E3B).withOpacity(0.2),
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -3164,7 +3273,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF1A2E22),
+                        color: Color(0xFF1F2937),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -3195,7 +3304,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF1A2E22),
+                          color: Color(0xFF1F2937),
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -3231,7 +3340,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF1A2E22),
+                          color: Color(0xFF1F2937),
                         ),
                       ),
                       if (_myListings.isNotEmpty)
@@ -3244,13 +3353,13 @@ class _ProfilePageState extends State<ProfilePage> {
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF3AA876),
+                                  color: Color(0xFF16AE4A),
                                 ),
                               ),
                               Icon(
                                 Icons.chevron_right,
                                 size: 18,
-                                color: Color(0xFF3AA876),
+                                color: Color(0xFF16AE4A),
                               ),
                             ],
                           ),
@@ -3263,7 +3372,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       padding: EdgeInsets.symmetric(vertical: 24),
                       child: Center(
                         child: CircularProgressIndicator(
-                          color: Color(0xFF6DBF99),
+                          color: Color(0xFF0B5E3B),
                         ),
                       ),
                     )
@@ -3275,7 +3384,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: const Color(0xFF6DBF99).withOpacity(0.2),
+                          color: const Color(0xFF0B5E3B).withOpacity(0.2),
                         ),
                       ),
                       child: const Column(
@@ -3305,6 +3414,14 @@ class _ProfilePageState extends State<ProfilePage> {
 
             const SizedBox(height: 16),
 
+            // ── Premium Plan Action ──────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: _premiumSubscriptionButton(),
+            ),
+
+            const SizedBox(height: 16),
+
             // ── Customer Service & Rate Us ───────────────────────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -3314,7 +3431,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     child: _actionButton(
                       icon: Icons.support_agent,
                       label: 'Customer Service',
-                      iconColor: const Color(0xFF3AA876),
+                      iconColor: const Color(0xFF16AE4A),
                       onTap: _showCustomerService,
                     ),
                   ),
@@ -3323,7 +3440,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     child: _actionButton(
                       icon: Icons.star_border,
                       label: 'Rate Us',
-                      iconColor: const Color(0xFFFFB300),
+                      iconColor: const Color(0xFFFBBF24),
                       onTap: _showRateUs,
                     ),
                   ),
@@ -3405,7 +3522,7 @@ class _ProfilePageState extends State<ProfilePage> {
         Flexible(
           child: Text(
             text,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF3D5247)),
+            style: const TextStyle(fontSize: 13, color: Color(0xFF1F2937)),
             overflow: TextOverflow.ellipsis,
           ),
         ),
@@ -3416,7 +3533,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget _statItem(
     String value,
     String label, {
-    Color valueColor = const Color(0xFF1A2E22),
+    Color valueColor = const Color(0xFF1F2937),
   }) {
     return Expanded(
       child: Column(
@@ -3485,7 +3602,7 @@ class _ProfilePageState extends State<ProfilePage> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFF6DBF99).withOpacity(0.2)),
+          border: Border.all(color: const Color(0xFF0B5E3B).withOpacity(0.2)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.04),
@@ -3530,7 +3647,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           style: const TextStyle(
                             fontWeight: FontWeight.w600,
                             fontSize: 13,
-                            color: Color(0xFF1A2E22),
+                            color: Color(0xFF1F2937),
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -3539,7 +3656,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFF3AA876),
+                            color: Color(0xFF16AE4A),
                           ),
                         ),
                         if (created.isNotEmpty) ...[
@@ -3561,7 +3678,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE8F8F1),
+                      color: const Color(0xFFA7F3D0),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: const Color(0xFFC2EDD9)),
                     ),
@@ -3588,7 +3705,7 @@ class _ProfilePageState extends State<ProfilePage> {
     Widget placeholder() => Container(
       width: double.infinity,
       height: 140,
-      color: const Color(0xFFE8F8F1),
+      color: const Color(0xFFA7F3D0),
       alignment: Alignment.center,
       child: Image.asset(
         'images/animartLOGO.png',
@@ -3651,17 +3768,17 @@ class _ProfilePageState extends State<ProfilePage> {
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFFE8F8F1), Color(0xFFD3F0E4)],
+              colors: [Color(0xFFA7F3D0), Color(0xFFD3F0E4)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: const Color(0xFF6DBF99).withOpacity(0.45),
+              color: const Color(0xFF0B5E3B).withOpacity(0.45),
             ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF1D9E75).withOpacity(0.12),
+                color: const Color(0xFF0B5E3B).withOpacity(0.12),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
@@ -3678,7 +3795,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
                 child: const Icon(
                   Icons.workspace_premium,
-                  color: Color(0xFF1D9E75),
+                  color: Color(0xFF0B5E3B),
                   size: 20,
                 ),
               ),
@@ -3692,7 +3809,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF1A2E22),
+                        color: Color(0xFF1F2937),
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -3700,7 +3817,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       subtitle,
                       style: const TextStyle(
                         fontSize: 12.5,
-                        color: Color(0xFF3D5247),
+                        color: Color(0xFF1F2937),
                       ),
                     ),
                   ],
@@ -3708,7 +3825,7 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               const Icon(
                 Icons.chevron_right,
-                color: Color(0xFF1D9E75),
+                color: Color(0xFF0B5E3B),
                 size: 22,
               ),
             ],
@@ -3731,7 +3848,7 @@ class _ProfilePageState extends State<ProfilePage> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFF6DBF99).withOpacity(0.2)),
+          border: Border.all(color: const Color(0xFF0B5E3B).withOpacity(0.2)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.04),
@@ -3770,11 +3887,11 @@ class _BenefitRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 15, color: const Color(0xFF3AA876)),
+        Icon(icon, size: 15, color: const Color(0xFF16AE4A)),
         const SizedBox(width: 8),
         Text(
           text,
-          style: const TextStyle(fontSize: 12, color: Color(0xFF3D5247)),
+          style: const TextStyle(fontSize: 12, color: Color(0xFF1F2937)),
         ),
       ],
     );
@@ -3795,9 +3912,9 @@ class PremiumSubscriptionPage extends StatefulWidget {
 }
 
 class _PremiumSubscriptionPageState extends State<PremiumSubscriptionPage> {
-  static const Color _green = Color(0xFF1D9E75);
-  static const Color _greenMid = Color(0xFF3AA876);
-  static const Color _dark = Color(0xFF1A2E22);
+  static const Color _green = Color(0xFF0B5E3B);
+  static const Color _greenMid = Color(0xFF16AE4A);
+  static const Color _dark = Color(0xFF1F2937);
 
   bool _loading = true;
   PlanEntitlements _entitlements = PlanEntitlements.none;
@@ -4073,21 +4190,23 @@ class _PremiumSubscriptionPageState extends State<PremiumSubscriptionPage> {
                   if (_hasPendingRequest) const SizedBox(height: 14),
                   // Free launch period: no plan cards, prices or payment.
                   // A pending request stays as it is (shown above).
-                  if (_freeMode) _buildFreeLaunchCard() else ...[
-                  const Text(
-                    'Choose the plan that fits your selling goals',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.black54,
-                      fontWeight: FontWeight.w500,
+                  if (_freeMode)
+                    _buildFreeLaunchCard()
+                  else ...[
+                    const Text(
+                      'Choose the plan that fits your selling goals',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.black54,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  ...SubscriptionService.plans.map(_buildPlanCard),
-                  const SizedBox(height: 18),
-                  if (!_hasPendingRequest) _buildRequestSection(selected),
-                  const SizedBox(height: 18),
-                  _buildPaymentDetailsCard(),
+                    const SizedBox(height: 12),
+                    ...SubscriptionService.plans.map(_buildPlanCard),
+                    const SizedBox(height: 18),
+                    if (!_hasPendingRequest) _buildRequestSection(selected),
+                    const SizedBox(height: 18),
+                    _buildPaymentDetailsCard(),
                   ],
                 ],
               ),
@@ -4140,8 +4259,11 @@ class _PremiumSubscriptionPageState extends State<PremiumSubscriptionPage> {
               padding: const EdgeInsets.only(bottom: 6),
               child: Row(
                 children: [
-                  const Icon(Icons.check_circle_rounded,
-                      color: _green, size: 18),
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    color: _green,
+                    size: 18,
+                  ),
                   const SizedBox(width: 8),
                   Text(item, style: const TextStyle(fontSize: 13)),
                 ],
@@ -4293,7 +4415,7 @@ class _PremiumSubscriptionPageState extends State<PremiumSubscriptionPage> {
                           ),
                           if (plan.popular) ...[
                             const SizedBox(width: 8),
-                            _pill('POPULAR', const Color(0xFFE8F8F1), _green),
+                            _pill('POPULAR', const Color(0xFFA7F3D0), _green),
                           ],
                           if (isCurrent) ...[
                             const SizedBox(width: 8),
@@ -4358,7 +4480,7 @@ class _PremiumSubscriptionPageState extends State<PremiumSubscriptionPage> {
                         style: TextStyle(
                           fontSize: 13,
                           color: b.included
-                              ? const Color(0xFF2E3D35)
+                              ? const Color(0xFF1F2937)
                               : Colors.black38,
                           decoration: b.included
                               ? null
@@ -4439,7 +4561,7 @@ class _PremiumSubscriptionPageState extends State<PremiumSubscriptionPage> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFFE8F8F1),
+                color: const Color(0xFFA7F3D0),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Text(
@@ -4489,7 +4611,7 @@ class _PremiumSubscriptionPageState extends State<PremiumSubscriptionPage> {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE8F8F1),
+                      color: const Color(0xFFA7F3D0),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
@@ -4747,8 +4869,8 @@ class _EditProfilePage extends StatefulWidget {
 }
 
 class _EditProfilePageState extends State<_EditProfilePage> {
-  static const Color _accent = Color(0xFF3AA876);
-  static const Color _dark = Color(0xFF1A2E22);
+  static const Color _accent = Color(0xFF16AE4A);
+  static const Color _dark = Color(0xFF1F2937);
   static const Color _line = Color(0xFFEAF2EE);
 
   late final TextEditingController _nameCtrl;
@@ -5470,7 +5592,7 @@ class _Dot extends StatelessWidget {
       width: 7,
       height: 7,
       decoration: const BoxDecoration(
-        color: Color(0xFF3AA876),
+        color: Color(0xFF16AE4A),
         shape: BoxShape.circle,
       ),
     );

@@ -18,7 +18,7 @@ class SellerBadge extends StatelessWidget {
   const SellerBadge.premium()
     : this._(
         label: 'Premium Seller',
-        color: const Color(0xFFFF8F00),
+        color: const Color(0xFFFB8F24),
         asset: 'images/icons/premium_seller_white.png',
         icon: Icons.workspace_premium,
       );

@@ -105,7 +105,7 @@ class _MyOffersPageState extends State<MyOffersPage> {
       return;
     }
     showTopMessage(context, 'Offer withdrawn.',
-        isError: false, backgroundColor: const Color(0xFF6DBF99));
+        isError: false, backgroundColor: const Color(0xFF0B5E3B));
     _load();
   }
 
@@ -144,7 +144,7 @@ class _MyOffersPageState extends State<MyOffersPage> {
       return;
     }
     showTopMessage(context, 'Deal cancelled.',
-        isError: false, backgroundColor: const Color(0xFF6DBF99));
+        isError: false, backgroundColor: const Color(0xFF0B5E3B));
     _load();
   }
 
@@ -169,7 +169,7 @@ class _MyOffersPageState extends State<MyOffersPage> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF6DBF99)),
+                backgroundColor: const Color(0xFF0B5E3B)),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Yes, I received it',
                 style: TextStyle(color: Colors.white)),
@@ -188,7 +188,7 @@ class _MyOffersPageState extends State<MyOffersPage> {
       return;
     }
     showTopMessage(context, 'Receipt confirmed. You can now rate the seller.',
-        isError: false, backgroundColor: const Color(0xFF6DBF99));
+        isError: false, backgroundColor: const Color(0xFF0B5E3B));
     _load();
   }
 
@@ -284,7 +284,7 @@ class _MyOffersPageState extends State<MyOffersPage> {
                             'Report submitted. Our team will review this deal.',
                         isError: error != null,
                         backgroundColor: error == null
-                            ? const Color(0xFF6DBF99)
+                            ? const Color(0xFF0B5E3B)
                             : null,
                       );
                     },
@@ -337,10 +337,10 @@ class _MyOffersPageState extends State<MyOffersPage> {
       ),
       body: _loading
           ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFF6DBF99)))
+              child: CircularProgressIndicator(color: Color(0xFF0B5E3B)))
           : _offers.isEmpty
               ? RefreshIndicator(
-                  color: const Color(0xFF6DBF99),
+                  color: const Color(0xFF0B5E3B),
                   onRefresh: _load,
                   child: ListView(
                     children: const [
@@ -357,7 +357,7 @@ class _MyOffersPageState extends State<MyOffersPage> {
                   ),
                 )
               : RefreshIndicator(
-                  color: const Color(0xFF6DBF99),
+                  color: const Color(0xFF0B5E3B),
                   onRefresh: _load,
                   child: ListView.separated(
                     padding: const EdgeInsets.all(16),
@@ -419,7 +419,7 @@ class _MyOffersPageState extends State<MyOffersPage> {
                       'You offered ${_formatPeso(offer.amount)}'
                       '${offer.quantity > 1 ? ' for ${offer.quantity} pcs' : ''}',
                       style: const TextStyle(
-                          color: Color(0xFF6DBF99),
+                          color: Color(0xFF0B5E3B),
                           fontWeight: FontWeight.w600,
                           fontSize: 12.5),
                     ),
@@ -450,7 +450,7 @@ class _MyOffersPageState extends State<MyOffersPage> {
         width: 18,
         height: 18,
         child:
-            CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF6DBF99)),
+            CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF0B5E3B)),
       );
     }
     if (offer.status == 'pending') {
@@ -499,7 +499,7 @@ class _MyOffersPageState extends State<MyOffersPage> {
                   color: Colors.red.shade400,
                   onTap: () => _reportProblem(offer, tx)),
               _pillButton('Yes, I received it',
-                  color: const Color(0xFF6DBF99),
+                  color: const Color(0xFF0B5E3B),
                   onTap: () => _confirmReceived(tx)),
             ],
           ),
@@ -515,7 +515,7 @@ class _MyOffersPageState extends State<MyOffersPage> {
               color: Colors.black45,
               onTap: () => _reportProblem(offer, tx)),
           _pillButton('Rate seller',
-              color: const Color(0xFF6DBF99), onTap: () => _rateSeller(offer)),
+              color: const Color(0xFF0B5E3B), onTap: () => _rateSeller(offer)),
         ],
       );
     }
@@ -556,16 +556,16 @@ class _MyOffersPageState extends State<MyOffersPage> {
       fg = const Color(0xFFB28704);
     } else if (tx != null && tx.status == 'completed') {
       label = 'Completed';
-      bg = const Color(0xFFE8F7F1);
-      fg = const Color(0xFF1D9E75);
+      bg = const Color(0xFFA7F3D0);
+      fg = const Color(0xFF0B5E3B);
     } else if (tx != null && tx.status == 'cancelled') {
       label = 'Cancelled';
       bg = const Color(0xFFF2F2F2);
       fg = Colors.black45;
     } else if (offer.status == 'accepted') {
       label = 'Accepted';
-      bg = const Color(0xFFE8F7F1);
-      fg = const Color(0xFF1D9E75);
+      bg = const Color(0xFFA7F3D0);
+      fg = const Color(0xFF0B5E3B);
     } else if (offer.status == 'declined') {
       label = 'Declined';
       bg = const Color(0xFFFDECEC);
@@ -588,7 +588,7 @@ class _MyOffersPageState extends State<MyOffersPage> {
   }
 
   Widget _thumbPlaceholder() => Container(
-        color: const Color(0xFFD6F0E4),
+        color: const Color(0xFFA7F3D0),
         alignment: Alignment.center,
         child: Image.asset(
           'images/animartLOGO.png',

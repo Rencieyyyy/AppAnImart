@@ -105,7 +105,7 @@ class _OffersPageState extends State<OffersPage> {
               'stays available while stock remains.'
           : 'Offer declined.',
       isError: false,
-      backgroundColor: const Color(0xFF6DBF99),
+      backgroundColor: const Color(0xFF0B5E3B),
     );
     _load();
   }
@@ -132,7 +132,7 @@ class _OffersPageState extends State<OffersPage> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF6DBF99)),
+                backgroundColor: const Color(0xFF0B5E3B)),
             onPressed: () => Navigator.pop(ctx, true),
             child:
                 const Text('Complete', style: TextStyle(color: Colors.white)),
@@ -148,7 +148,7 @@ class _OffersPageState extends State<OffersPage> {
       return;
     }
     showTopMessage(context, 'Sale completed. The buyer can now rate you.',
-        isError: false, backgroundColor: const Color(0xFF6DBF99));
+        isError: false, backgroundColor: const Color(0xFF0B5E3B));
     _load();
   }
 
@@ -208,7 +208,7 @@ class _OffersPageState extends State<OffersPage> {
       return;
     }
     showTopMessage(context, 'Deal cancelled. The listing is active again.',
-        isError: false, backgroundColor: const Color(0xFF6DBF99));
+        isError: false, backgroundColor: const Color(0xFF0B5E3B));
     _load();
   }
 
@@ -289,10 +289,10 @@ class _OffersPageState extends State<OffersPage> {
       ),
       body: _loading
           ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFF6DBF99)))
+              child: CircularProgressIndicator(color: Color(0xFF0B5E3B)))
           : listingIds.isEmpty
               ? RefreshIndicator(
-                  color: const Color(0xFF6DBF99),
+                  color: const Color(0xFF0B5E3B),
                   onRefresh: _load,
                   child: ListView(
                     children: const [
@@ -309,7 +309,7 @@ class _OffersPageState extends State<OffersPage> {
                   ),
                 )
               : RefreshIndicator(
-                  color: const Color(0xFF6DBF99),
+                  color: const Color(0xFF0B5E3B),
                   onRefresh: _load,
                   child: ListView.separated(
                     padding: const EdgeInsets.all(16),
@@ -392,7 +392,7 @@ class _OffersPageState extends State<OffersPage> {
                       if (listing != null)
                         Text('Listed at ${_formatPeso(price)}',
                             style: const TextStyle(
-                                color: Color(0xFF6DBF99),
+                                color: Color(0xFF0B5E3B),
                                 fontWeight: FontWeight.w600,
                                 fontSize: 13)),
                     ],
@@ -402,14 +402,14 @@ class _OffersPageState extends State<OffersPage> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE8F7F1),
+                    color: const Color(0xFFA7F3D0),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     '${offers.length} offer${offers.length == 1 ? '' : 's'}',
                     style: const TextStyle(
                         fontSize: 11,
-                        color: Color(0xFF1D9E75),
+                        color: Color(0xFF0B5E3B),
                         fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -439,14 +439,14 @@ class _OffersPageState extends State<OffersPage> {
             width: 36,
             height: 36,
             decoration: const BoxDecoration(
-                color: Color(0xFFD6F0E4), shape: BoxShape.circle),
+                color: Color(0xFFA7F3D0), shape: BoxShape.circle),
             clipBehavior: Clip.antiAlias,
             child: offer.buyerAvatar.isNotEmpty
                 ? Image.network(offer.buyerAvatar,
                     fit: BoxFit.cover,
                     errorBuilder: (_, e, s) => const Icon(Icons.person,
-                        color: Color(0xFF6DBF99), size: 20))
-                : const Icon(Icons.person, color: Color(0xFF6DBF99), size: 20),
+                        color: Color(0xFF0B5E3B), size: 20))
+                : const Icon(Icons.person, color: Color(0xFF0B5E3B), size: 20),
           ),
           const SizedBox(width: 10),
           // Buyer info and the action buttons share this flexible column so
@@ -549,7 +549,7 @@ class _OffersPageState extends State<OffersPage> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: filled ? const Color(0xFF6DBF99) : null,
+          color: filled ? const Color(0xFF0B5E3B) : null,
           border: filled ? null : Border.all(color: Colors.red.shade300),
           borderRadius: BorderRadius.circular(20),
         ),
@@ -573,16 +573,16 @@ class _OffersPageState extends State<OffersPage> {
       fg = const Color(0xFFB28704);
     } else if (tx != null && tx.status == 'completed') {
       label = 'Completed';
-      bg = const Color(0xFFE8F7F1);
-      fg = const Color(0xFF1D9E75);
+      bg = const Color(0xFFA7F3D0);
+      fg = const Color(0xFF0B5E3B);
     } else if (tx != null && tx.status == 'cancelled') {
       label = 'Cancelled';
       bg = const Color(0xFFF2F2F2);
       fg = Colors.black45;
     } else if (offer.status == 'accepted') {
       label = 'Accepted';
-      bg = const Color(0xFFE8F7F1);
-      fg = const Color(0xFF1D9E75);
+      bg = const Color(0xFFA7F3D0);
+      fg = const Color(0xFF0B5E3B);
     } else {
       label = 'Declined';
       bg = const Color(0xFFFDECEC);
@@ -603,7 +603,7 @@ class _OffersPageState extends State<OffersPage> {
   }
 
   Widget _thumbPlaceholder() => Container(
-        color: const Color(0xFFD6F0E4),
+        color: const Color(0xFFA7F3D0),
         alignment: Alignment.center,
         child: Image.asset(
           'images/animartLOGO.png',

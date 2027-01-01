@@ -75,8 +75,26 @@ class ProductDetailPage extends StatefulWidget {
 
 class _ProductDetailPageState extends State<ProductDetailPage> {
   bool _isFavorited = false;
+  String _sellingMethod = '';
   bool _isBlocked = false;
   SellerRating _sellerRating = SellerRating.empty;
+
+  Future<void> _loadSellingMethod(String id) async {
+    if (id.isEmpty) return;
+    try {
+      final row = await supabase
+          .from('listings')
+          .select('selling_method')
+          .eq('id', id)
+          .maybeSingle();
+      if (!mounted) return;
+      setState(
+        () => _sellingMethod = (row?['selling_method'] as String?) ?? '',
+      );
+    } catch (e) {
+      debugPrint('Failed to load selling method: $e');
+    }
+  }
 
   /// Offers buyers have made on this listing — only loaded for the owner.
   List<Offer> _listingOffers = const [];
@@ -271,6 +289,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       _isBlocked = results[2] as bool;
     });
     _loadStock(listingId);
+    _loadSellingMethod(listingId);
     _loadListingOffers(listingId);
     _loadTransactions(listingId);
   }
@@ -492,6 +511,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       return;
     }
 
+    final preference = await askBuyerPreference(context);
+    if (preference == null || !mounted) return;
+
     int qty = 1;
     final maxQty = (_available != null && _available! > 0) ? _available! : 1;
     bool sending = false;
@@ -540,7 +562,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       IconButton(
                         onPressed: qty > 1 ? () => setLocal(() => qty--) : null,
                         icon: const Icon(Icons.remove_circle_outline),
-                        color: const Color(0xFF6DBF99),
+                        color: const Color(0xFF0B5E3B),
                       ),
                       Text(
                         '$qty',
@@ -554,7 +576,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                             ? () => setLocal(() => qty++)
                             : null,
                         icon: const Icon(Icons.add_circle_outline),
-                        color: const Color(0xFF6DBF99),
+                        color: const Color(0xFF0B5E3B),
                       ),
                     ],
                   ),
@@ -573,7 +595,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF1D9E75),
+                        color: Color(0xFF0B5E3B),
                       ),
                     ),
                   ],
@@ -590,7 +612,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               ),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF6DBF99),
+                  backgroundColor: const Color(0xFF0B5E3B),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
@@ -604,7 +626,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                           sellerId: widget.sellerId?.trim() ?? '',
                           amount: price * qty,
                           quantity: qty,
-                          note: 'Buy at asking price',
+                          note: 'Buy at asking price · $preference',
                         );
                         if (dialogCtx.mounted) Navigator.pop(dialogCtx);
                         if (!mounted) return;
@@ -714,7 +736,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               _buildSheetOption(
                 Icons.edit_outlined,
                 'Edit Listing',
-                const Color(0xFF6DBF99),
+                const Color(0xFF0B5E3B),
                 () {
                   Navigator.pop(context);
                   _showEditListing();
@@ -855,7 +877,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF6DBF99),
+              backgroundColor: const Color(0xFF0B5E3B),
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text(
@@ -889,6 +911,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           /* non-fatal */
         }
       }
+
       if (!mounted) return;
       setState(() {
         _status = 'sold';
@@ -1102,7 +1125,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                                     ElevatedButton(
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: const Color(
-                                          0xFF6DBF99,
+                                          0xFF0B5E3B,
                                         ),
                                       ),
                                       onPressed: () => Navigator.pop(ctx, true),
@@ -1170,7 +1193,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                             );
                           },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF6DBF99),
+                      backgroundColor: const Color(0xFF0B5E3B),
                       foregroundColor: Colors.white,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
@@ -1476,8 +1499,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF6DBF99),
-                side: const BorderSide(color: Color(0xFF6DBF99)),
+                foregroundColor: const Color(0xFF0B5E3B),
+                side: const BorderSide(color: Color(0xFF0B5E3B)),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -1518,7 +1541,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 width: 24,
                 height: 24,
                 decoration: const BoxDecoration(
-                  color: Color(0xFF3AA876),
+                  color: Color(0xFF16AE4A),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -1533,7 +1556,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF1A2E22),
+                  color: Color(0xFF1F2937),
                 ),
               ),
             ],
@@ -1567,7 +1590,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     ),
                     style: const TextStyle(
                       fontSize: 13.5,
-                      color: Color(0xFF1A2E22),
+                      color: Color(0xFF1F2937),
                     ),
                   ),
                 ),
@@ -1577,7 +1600,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   child: ElevatedButton(
                     onPressed: _sendingQuickMessage ? null : _sendQuickMessage,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF3AA876),
+                      backgroundColor: const Color(0xFF16AE4A),
                       foregroundColor: Colors.white,
                       disabledBackgroundColor: const Color(0xFFB9D9CB),
                       elevation: 0,
@@ -1703,7 +1726,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFF6DBF99)),
+            borderSide: const BorderSide(color: Color(0xFF0B5E3B)),
           ),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 12,
@@ -1762,7 +1785,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF6DBF99),
+                backgroundColor: const Color(0xFF0B5E3B),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -2008,7 +2031,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       height: 8,
                       decoration: BoxDecoration(
                         color: active
-                            ? const Color(0xFF6DBF99)
+                            ? const Color(0xFF0B5E3B)
                             : Colors.grey.shade300,
                         borderRadius: BorderRadius.circular(4),
                       ),
@@ -2092,14 +2115,14 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE8F8F1),
+                      color: const Color(0xFFA7F3D0),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Row(
                       children: [
                         const Icon(
                           Icons.storefront_outlined,
-                          color: Color(0xFF1D9E75),
+                          color: Color(0xFF0B5E3B),
                           size: 20,
                         ),
                         const SizedBox(width: 10),
@@ -2109,7 +2132,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF1A2E22),
+                              color: Color(0xFF1F2937),
                             ),
                           ),
                         ),
@@ -2121,7 +2144,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               vertical: 6,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF6DBF99),
+                              color: const Color(0xFF0B5E3B),
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: const Text(
@@ -2163,6 +2186,29 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   child: _buildBlockedNotice(),
                 ),
 
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.place_outlined,
+                      size: 18,
+                      color: Color(0xFF0B5E3B),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        [
+                          _sellingMethod,
+                          widget.location ?? '',
+                        ].where((s) => s.isNotEmpty).join(' · '),
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
               // ── Message Seller (in-app chat) ─────────────────────
               // An inline composer rather than a button: the private thread
               // opens with the buyer's question already sent.
@@ -2171,6 +2217,32 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: _buildMessageSellerCard(),
                 ),
+
+              if (!_isOwner && !_isBlocked && _status == 'active') ...[
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: OutlinedButton.icon(
+                      onPressed: _showMakeOfferDialog,
+                      icon: Icon(
+                        _offerSent ? Icons.pan_tool : Icons.pan_tool_outlined,
+                        size: 18,
+                      ),
+                      label: const Text('Make Offer'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF0B5E3B),
+                        side: const BorderSide(color: Color(0xFF0B5E3B)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
 
               // ── Buy at asking price (one-tap offer) ───────────────
               // Available whenever the listing still has stock ('active'),
@@ -2196,7 +2268,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         ),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF6DBF99),
+                        backgroundColor: const Color(0xFF0B5E3B),
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
@@ -2218,33 +2290,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    // No offers on your own post or while the listing isn't
-                    // active; a buyer with a reservation can still offer for
-                    // more while stock remains. Blocked sellers get no buyer
-                    // actions until unblocked.
-                    if (!_isOwner && !_isBlocked && _status == 'active')
-                      _buildActionButton(
-                        icon: _offerSent
-                            ? Icons.pan_tool
-                            : Icons.pan_tool_outlined,
-                        color: _offerSent ? const Color(0xFF6DBF99) : null,
-                        onTap: _showMakeOfferDialog,
-                        tooltip: 'Make Offer',
-                      ),
                     _buildActionButton(
                       icon: Icons.share_outlined,
                       onTap: _shareProduct,
                       tooltip: 'Share',
                     ),
-                    if (!_isOwner && !_isBlocked)
-                      _buildActionButton(
-                        icon: _isFavorited
-                            ? Icons.favorite
-                            : Icons.favorite_border,
-                        color: _isFavorited ? Colors.red : null,
-                        onTap: _toggleFavorite,
-                        tooltip: _isFavorited ? 'Unfavorite' : 'Favorite',
-                      ),
                   ],
                 ),
               ),
@@ -2278,7 +2328,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                               _isDescriptionExpanded ? 'See less' : 'See more',
                               style: const TextStyle(
                                 fontSize: 13,
-                                color: Color(0xFF6DBF99),
+                                color: Color(0xFF0B5E3B),
                               ),
                             ),
                           ),
@@ -2338,12 +2388,12 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                             width: 40,
                             height: 40,
                             decoration: const BoxDecoration(
-                              color: Color(0xFFD6F0E4),
+                              color: Color(0xFFA7F3D0),
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
                               Icons.person,
-                              color: Color(0xFF6DBF99),
+                              color: Color(0xFF0B5E3B),
                               size: 22,
                             ),
                           ),
@@ -2366,7 +2416,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                                     children: [
                                       const Icon(
                                         Icons.star_rounded,
-                                        color: Color(0xFFFFB300),
+                                        color: Color(0xFFFBBF24),
                                         size: 14,
                                       ),
                                       const SizedBox(width: 2),
@@ -2385,7 +2435,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                                         '· See reviews',
                                         style: TextStyle(
                                           fontSize: 11,
-                                          color: Color(0xFF6DBF99),
+                                          color: Color(0xFF0B5E3B),
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
@@ -2404,7 +2454,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                                     'Breeder since ${info['breederSince']}',
                                     style: const TextStyle(
                                       fontSize: 11,
-                                      color: Color(0xFF6DBF99),
+                                      color: Color(0xFF0B5E3B),
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
@@ -2419,7 +2469,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                                 vertical: 6,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF6DBF99),
+                                color: const Color(0xFF0B5E3B),
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: const Text(
@@ -2497,7 +2547,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       Icons.location_on_outlined,
                       'Location',
                       _location,
-                      valueColor: const Color(0xFF6DBF99),
+                      valueColor: const Color(0xFF0B5E3B),
                     ),
                     const SizedBox(height: 6),
                     _buildDetailRow(
@@ -2555,7 +2605,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           children: [
             const Icon(
               Icons.pan_tool_outlined,
-              color: Color(0xFF1D9E75),
+              color: Color(0xFF0B5E3B),
               size: 18,
             ),
             const SizedBox(width: 8),
@@ -2577,7 +2627,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               style: const TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFF1D9E75),
+                color: Color(0xFF0B5E3B),
               ),
             ),
             AnimatedRotation(
@@ -2585,7 +2635,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               duration: const Duration(milliseconds: 180),
               child: const Icon(
                 Icons.keyboard_arrow_down_rounded,
-                color: Color(0xFF1D9E75),
+                color: Color(0xFF0B5E3B),
                 size: 22,
               ),
             ),
@@ -2608,7 +2658,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             width: 36,
             height: 36,
             decoration: const BoxDecoration(
-              color: Color(0xFFD6F0E4),
+              color: Color(0xFFA7F3D0),
               shape: BoxShape.circle,
             ),
             clipBehavior: Clip.antiAlias,
@@ -2618,11 +2668,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     fit: BoxFit.cover,
                     errorBuilder: (_, e, s) => const Icon(
                       Icons.person,
-                      color: Color(0xFF6DBF99),
+                      color: Color(0xFF0B5E3B),
                       size: 20,
                     ),
                   )
-                : const Icon(Icons.person, color: Color(0xFF6DBF99), size: 20),
+                : const Icon(Icons.person, color: Color(0xFF0B5E3B), size: 20),
           ),
           const SizedBox(width: 10),
           // The action buttons live BELOW the buyer info (and wrap among
@@ -2648,7 +2698,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF1D9E75),
+                    color: Color(0xFF0B5E3B),
                   ),
                 ),
                 if (offer.note.isNotEmpty)
@@ -2706,16 +2756,16 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       final Color fg;
       if (tx != null && tx.status == 'completed') {
         label = 'Completed';
-        bg = const Color(0xFFE8F7F1);
-        fg = const Color(0xFF1D9E75);
+        bg = const Color(0xFFA7F3D0);
+        fg = const Color(0xFF0B5E3B);
       } else if (tx != null && tx.status == 'cancelled') {
         label = 'Cancelled';
         bg = const Color(0xFFF2F2F2);
         fg = Colors.black45;
       } else if (offer.status == 'accepted') {
         label = 'Accepted';
-        bg = const Color(0xFFE8F7F1);
-        fg = const Color(0xFF1D9E75);
+        bg = const Color(0xFFA7F3D0);
+        fg = const Color(0xFF0B5E3B);
       } else {
         label = 'Declined';
         bg = const Color(0xFFFDECEC);
@@ -2752,7 +2802,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: filled ? const Color(0xFF6DBF99) : null,
+          color: filled ? const Color(0xFF0B5E3B) : null,
           border: filled ? null : Border.all(color: Colors.red.shade300),
           borderRadius: BorderRadius.circular(20),
         ),
@@ -2769,7 +2819,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   }
 
   Widget _imageFallback() => Container(
-    color: const Color(0xFFD6F0E4),
+    color: const Color(0xFFA7F3D0),
     alignment: Alignment.center,
     child: Image.asset(
       'images/animartLOGO.png',
@@ -2802,7 +2852,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   }) {
     return Row(
       children: [
-        Icon(icon, size: 16, color: const Color(0xFF6DBF99)),
+        Icon(icon, size: 16, color: const Color(0xFF0B5E3B)),
         const SizedBox(width: 8),
         Text(
           '$label:  ',
@@ -2839,11 +2889,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
-              color: color ?? const Color(0xFF6DBF99),
+              color: color ?? const Color(0xFF0B5E3B),
               width: 1.5,
             ),
           ),
-          child: Icon(icon, color: color ?? const Color(0xFF6DBF99), size: 22),
+          child: Icon(icon, color: color ?? const Color(0xFF0B5E3B), size: 22),
         ),
       ),
     );
@@ -3357,7 +3407,7 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
 
   Widget _listingThumb(String path) {
     Widget placeholder() => Container(
-      color: const Color(0xFFD6F0E4),
+      color: const Color(0xFFA7F3D0),
       alignment: Alignment.center,
       child: Image.asset(
         'images/animartLOGO.png',
@@ -3439,7 +3489,7 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
         ],
       ),
       body: RefreshIndicator(
-        color: const Color(0xFF6DBF99),
+        color: const Color(0xFF0B5E3B),
         onRefresh: _refreshAll,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -3453,7 +3503,7 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
                   width: 80,
                   height: 80,
                   decoration: const BoxDecoration(
-                    color: Color(0xFFD6F0E4),
+                    color: Color(0xFFA7F3D0),
                     shape: BoxShape.circle,
                   ),
                   clipBehavior: Clip.antiAlias,
@@ -3463,13 +3513,13 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
                           fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => const Icon(
                             Icons.person,
-                            color: Color(0xFF6DBF99),
+                            color: Color(0xFF0B5E3B),
                             size: 44,
                           ),
                         )
                       : const Icon(
                           Icons.person,
-                          color: Color(0xFF6DBF99),
+                          color: Color(0xFF0B5E3B),
                           size: 44,
                         ),
                 ),
@@ -3525,7 +3575,7 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
                   'Breeder since $breederSince',
                   style: const TextStyle(
                     fontSize: 13,
-                    color: Color(0xFF6DBF99),
+                    color: Color(0xFF0B5E3B),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -3537,7 +3587,7 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
                   const Icon(
                     Icons.location_on_outlined,
                     size: 14,
-                    color: Color(0xFF6DBF99),
+                    color: Color(0xFF0B5E3B),
                   ),
                   const SizedBox(width: 4),
                   Text(
@@ -3556,14 +3606,14 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
                       const Icon(
                         Icons.phone_outlined,
                         size: 14,
-                        color: Color(0xFF6DBF99),
+                        color: Color(0xFF0B5E3B),
                       ),
                       const SizedBox(width: 4),
                       Text(
                         _effectivePhone,
                         style: const TextStyle(
                           fontSize: 13,
-                          color: Color(0xFF3AA876),
+                          color: Color(0xFF16AE4A),
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -3594,8 +3644,8 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF6DBF99),
-                    side: const BorderSide(color: Color(0xFF6DBF99)),
+                    foregroundColor: const Color(0xFF0B5E3B),
+                    side: const BorderSide(color: Color(0xFF0B5E3B)),
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -3640,7 +3690,7 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
                             : Icons.verified_outlined,
                         color: _isSuperPremiumSeller
                             ? const Color(0xFF8E5BE8)
-                            : const Color(0xFF6DBF99),
+                            : const Color(0xFF0B5E3B),
                         size: 18,
                       ),
                       const SizedBox(width: 8),
@@ -3729,7 +3779,7 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 30),
                   child: Center(
-                    child: CircularProgressIndicator(color: Color(0xFF6DBF99)),
+                    child: CircularProgressIndicator(color: Color(0xFF0B5E3B)),
                   ),
                 )
               else if (_listingsError)
@@ -3761,7 +3811,7 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
                         child: const Text(
                           'Retry',
                           style: TextStyle(
-                            color: Color(0xFF6DBF99),
+                            color: Color(0xFF0B5E3B),
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -3817,7 +3867,7 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
                       child: Container(
                         decoration: BoxDecoration(
                           border: Border.all(
-                            color: const Color(0xFF6DBF99),
+                            color: const Color(0xFF0B5E3B),
                             width: 1.5,
                           ),
                           borderRadius: BorderRadius.circular(12),
@@ -3904,7 +3954,7 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
                                   Text(
                                     _formatPrice(row['price']),
                                     style: const TextStyle(
-                                      color: Color(0xFF6DBF99),
+                                      color: Color(0xFF0B5E3B),
                                       fontWeight: FontWeight.w600,
                                       fontSize: 13,
                                     ),
@@ -3958,7 +4008,7 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
       rows.add(
         _contactRow(
           icon: Icons.chat_bubble_outline,
-          color: const Color(0xFF3AA876),
+          color: const Color(0xFF16AE4A),
           label: 'Message on AniMart',
           onTap: () => Navigator.push(
             context,
@@ -4111,7 +4161,7 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF1A2E22),
+                  color: Color(0xFF1F2937),
                 ),
               ),
             ),
@@ -4134,7 +4184,7 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFF6DBF99) : const Color(0xFFF0F0F0),
+          color: selected ? const Color(0xFF0B5E3B) : const Color(0xFFF0F0F0),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(
@@ -4167,7 +4217,7 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
     late final String label;
     late final IconData icon;
     if (trusted) {
-      bg = const Color(0xFFFFB300);
+      bg = const Color(0xFFFBBF24);
       fg = Colors.white;
       label = 'Trusted Seller';
       icon = Icons.verified_user;
@@ -4177,7 +4227,7 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
       label = 'New Seller';
       icon = Icons.fiber_new_outlined;
     } else {
-      bg = const Color(0xFFE8F7F1);
+      bg = const Color(0xFFA7F3D0);
       fg = const Color(0xFF3E9C77);
       label = 'Established Seller';
       icon = Icons.storefront_outlined;
@@ -4225,4 +4275,45 @@ class _SellerProfilePageState extends State<SellerProfilePage> {
       ],
     );
   }
+}
+
+/// Asks how the buyer wants to get the item. Returns null if dismissed.
+Future<String?> askBuyerPreference(BuildContext context) {
+  return showModalBottomSheet<String>(
+    context: context,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (ctx) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Text(
+              'How do you want to get it?',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.agriculture, color: Color(0xFF0B5E3B)),
+            title: const Text('Walk-in (farm)'),
+            subtitle: const Text('Pick up at the seller\'s farm'),
+            onTap: () => Navigator.pop(ctx, 'Walk-in (farm)'),
+          ),
+          ListTile(
+            leading: const Icon(
+              Icons.handshake_outlined,
+              color: Color(0xFF0B5E3B),
+            ),
+            title: const Text('Meet-up'),
+            subtitle: const Text('Agree on a place in Chat'),
+            onTap: () => Navigator.pop(ctx, 'Meet-up'),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
 }

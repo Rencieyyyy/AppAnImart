@@ -21,8 +21,8 @@ class SellerReviewsPage extends StatefulWidget {
 }
 
 class _SellerReviewsPageState extends State<SellerReviewsPage> {
-  static const Color _green = Color(0xFF1D9E75);
-  static const Color _amber = Color(0xFFFFB300);
+  static const Color _green = Color(0xFF0B5E3B);
+  static const Color _amber = Color(0xFFFBBF24);
 
   SellerRating _rating = SellerRating.empty;
   List<Review> _reviews = const [];
@@ -141,7 +141,7 @@ class _SellerReviewsPageState extends State<SellerReviewsPage> {
                   style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF1A2E22)),
+                      color: Color(0xFF1F2937)),
                 ),
                 const SizedBox(height: 16),
                 Row(
@@ -305,7 +305,7 @@ class _SellerReviewsPageState extends State<SellerReviewsPage> {
                 style: const TextStyle(
                     fontSize: 36,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF1A2E22)),
+                    color: Color(0xFF1F2937)),
               ),
               _starRow(_rating.average, size: 16),
             ],
@@ -322,7 +322,7 @@ class _SellerReviewsPageState extends State<SellerReviewsPage> {
                   style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF1A2E22)),
+                      color: Color(0xFF1F2937)),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -346,7 +346,7 @@ class _SellerReviewsPageState extends State<SellerReviewsPage> {
                 errorBuilder: (_, __, ___) => Container(
                   width: 104,
                   height: 66,
-                  color: const Color(0xFFD6F0E4),
+                  color: const Color(0xFFA7F3D0),
                   child: const Icon(Icons.image_not_supported_outlined,
                       color: Colors.white70, size: 24),
                 ),
@@ -374,7 +374,7 @@ class _SellerReviewsPageState extends State<SellerReviewsPage> {
             children: [
               CircleAvatar(
                 radius: 16,
-                backgroundColor: const Color(0xFFD6F0E4),
+                backgroundColor: const Color(0xFFA7F3D0),
                 child: Text(
                   r.reviewerName.isNotEmpty
                       ? r.reviewerName[0].toUpperCase()
@@ -404,7 +404,7 @@ class _SellerReviewsPageState extends State<SellerReviewsPage> {
             const SizedBox(height: 10),
             Text(r.comment,
                 style: const TextStyle(
-                    fontSize: 13, color: Color(0xFF3D5247), height: 1.4)),
+                    fontSize: 13, color: Color(0xFF1F2937), height: 1.4)),
           ],
           if (r.edited) ...[
             const SizedBox(height: 6),

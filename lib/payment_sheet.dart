@@ -7,8 +7,8 @@ import 'main.dart'; // for `supabase`
 import 'payment_service.dart';
 import 'widgets/top_message.dart';
 
-const _brand = Color(0xFF6DBF99);
-const _brandDark = Color(0xFF3AA876);
+const _brand = Color(0xFF0B5E3B);
+const _brandDark = Color(0xFF16AE4A);
 
 // ── Mode-of-payment icons ────────────────────────────────────────────────────
 class PayMode {
@@ -240,7 +240,7 @@ class _DownpaymentBanner extends StatelessWidget {
       child: const Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.shield_outlined, size: 20, color: Color(0xFFE08A00)),
+          Icon(Icons.shield_outlined, size: 20, color: Color(0xFFFB8F24)),
           SizedBox(width: 10),
           Expanded(
             child: Text(
